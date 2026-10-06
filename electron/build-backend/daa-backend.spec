@@ -36,7 +36,8 @@ _numpy_datas, _numpy_binaries, _numpy_hidden = collect_all("numpy")
 _rfc3987_datas = collect_data_files("rfc3987_syntax")
 
 项目根 = Path.cwd()  # 从 electron/ 目录执行：npm run build:backend
-dist_dir = 项目根 / "dist-backend"
+if 项目根.name != "electron" or not (项目根 / "build-backend" / "daa-backend.spec").exists():
+    raise SystemExit("必须从 electron/ 目录运行 PyInstaller（npm run build:backend），否则仓库根推断错误")
 # onedir 顶层目录名由 COLLECT 的 name 决定；把 distpath 指到 electron/ 本级，
 # 让 COLLECT(name="dist-backend") 产出 electron/dist-backend/daa-backend.exe +
 # electron/dist-backend/_internal/（与 Task1 主进程 spawn 路径 / Task5 extraResources 对齐）
