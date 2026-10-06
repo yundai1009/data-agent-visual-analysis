@@ -1,0 +1,156 @@
+// electron/main.js
+const { app, BrowserWindow, ipcMain, shell, dialog } = require('electron');
+const path = require('node:path');
+const fs = require('node:fs');
+const { spawn } = require('node:child_process');
+const { 探测空闲端口 } = require('./核心/端口探测');
+const { 读设置, 写设置 } = require('./核心/设置存取');
+const { 比对版本 } = require('./核心/版本比对');
+
+const APP_NAME = '自助式数据分析Agent平台';
+const 数据根目录 = () => path.join(app.getPath('appData'), '数据分析Agent');
+
+let 主窗口 = null;
+let 后端进程 = null;
+
+/** 找到打包进 extraResources 的后端可执行文件；开发模式（electron .）用 uv run 启动。 */
+function 后端入口() {
+  const packaged = path.join(process.resourcesPath, 'backend', 'daa-backend.exe');
+  return fs.existsSync(packaged) ? packaged : null;
+}
+
+function spawnBackend(port) {
+  const 数据目录 = 数据根目录();
+  const dataDir = path.join(数据目录, 'data');
+  fs.mkdirSync(dataDir, { recursive: true });
+  const env = {
+    ...process.env,
+    AUTH_ENABLED: 'false',
+    HOST: '127.0.0.1',
+    API_PORT: String(port),
+    PORT: String(port),
+    DAA_SQLITE_PATH: path.join(dataDir, 'daa.db'),
+    DB_BACKEND: 'sqlite',
+  };
+  const exe = 后端入口();
+  if (!exe) {
+    throw new Error('未找到后端可执行文件，请先执行 npm run build:backend');
+  }
+  const proc = spawn(exe, [], {
+    env,
+    cwd: dataDir,
+    windowsHide: true,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  // 日志落 %APPDATA%\数据分析Agent\logs\backend.log
+  const logDir = path.join(数据目录, 'logs');
+  fs.mkdirSync(logDir, { recursive: true });
+  const logStream = fs.createWriteStream(path.join(logDir, 'backend.log'), { flags: 'a' });
+  proc.stdout.pipe(logStream);
+  proc.stderr.pipe(logStream);
+  proc.on('exit', (code) => {
+    if (后端进程 === proc) 后端进程 = null;
+    console.log(`后端进程退出 code=${code}`);
+  });
+  return proc;
+}
+
+async function 等后端就绪(port, 超时Ms = 30000) {
+  const { execFile } = require('node:child_process');
+  const 开始 = Date.now();
+  while (Date.now() - 开始 < 超时Ms) {
+    try {
+      const { data } = await new Promise((resolve, reject) => {
+        execFile('curl.exe', ['-s', '-o', 'NUL', '-w', '%{http_code}', `http://127.0.0.1:${port}/healthz`],
+          (err, stdout) => err ? reject(err) : resolve({ data: stdout }));
+      });
+      if (data === '200') return true;
+    } catch { /* 未就绪，继续轮询 */ }
+    await new Promise(r => setTimeout(r, 300));
+  }
+  return false;
+}
+
+async function 创建主窗口() {
+  主窗口 = new BrowserWindow({
+    width: 1440, height: 900, minWidth: 1024, minHeight: 700,
+    icon: path.join(__dirname, '..', 'logo.ico'),
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+  主窗口.setMenuBarVisibility(false);
+  // 外链交系统浏览器，应用窗口不导航走
+  主窗口.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:/i.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  主窗口.webContents.on('will-navigate', (e, url) => {
+    if (!url.startsWith(`http://127.0.0.1:${全局端口}`)) e.preventDefault();
+  });
+  const { 读设置 } = require('./核心/设置存取');
+  const 设置 = 读设置(app.getPath('userData'));
+  if (设置.窗口最大化) 主窗口.maximize();
+  主窗口.loadURL(`http://127.0.0.1:${全局端口}`);
+}
+
+// 全局保存本次启动端口（will-navigate 校验用）
+let 全局端口 = 8000;
+
+// IPC：拖拽取真实路径（webUtils 只能在主进程用）
+const { webUtils } = require('electron');
+ipcMain.handle('desktop:get-file-path', (event, file) => {
+  try { return webUtils.getPathForFile(file); } catch { return ''; }
+});
+ipcMain.handle('desktop:get-version', () => app.getVersion());
+ipcMain.handle('desktop:check-update', async () => {
+  // 一期：GitHub Releases API（仓库远端地址与主仓库一致；发布时用同一个 tag）
+  try {
+    const 响应 = await fetch('https://api.github.com/repos/yundai1009/data-agent-visual-analysis/releases/latest');
+    if (!响应.ok) return { 状态: '未知' };
+    const 发布 = await 响应.json();
+    const 结论 = 比对版本(app.getVersion(), 发布.tag_name.replace(/^v/i, ''));
+    return { 状态: 结论, 最新版本: 发布.tag_name, 下载页: 发布.html_url };
+  } catch {
+    return { 状态: '未知' };
+  }
+});
+
+// 单实例锁
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (主窗口) { if (主窗口.isMinimized()) 主窗口.restore(); 主窗口.focus(); }
+  });
+
+  app.whenReady().then(async () => {
+    try {
+      全局端口 = await 探测空闲端口(8000);
+      后端进程 = spawnBackend(全局端口);
+      const ok = await 等后端就绪(全局端口);
+      if (!ok) {
+        dialog.showErrorBox(`${APP_NAME}`, '后端启动超时，请查看日志：%APPDATA%\\数据分析Agent\\logs\\backend.log');
+        app.quit();
+        return;
+      }
+      await 创建主窗口();
+      // 托盘在 Task 3 加入
+    } catch (e) {
+      dialog.showErrorBox(`${APP_NAME}`, `启动失败：${e.message}`);
+      app.quit();
+    }
+  });
+}
+
+app.on('before-quit', () => {
+  if (后端进程) { 后端进程.kill(); 后端进程 = null; }
+});
+app.on('window-all-closed', () => {
+  // 关窗不退出（托盘常驻在 Task 3 启用；在此之前窗口全关则退出，避免开发期孤儿进程）
+  if (!process.env.DAA_TRAY) app.quit();
+});
