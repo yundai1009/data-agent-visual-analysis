@@ -139,7 +139,28 @@ if (!gotLock) {
         return;
       }
       await 创建主窗口();
-      // 托盘在 Task 3 加入
+      // ===== 托盘常驻（Task 3）=====
+      const { Tray, Menu } = require('electron');
+      const 托盘图标路径 = path.join(__dirname, 'build', '托盘图标.png');
+      const 托盘 = new Tray(fs.existsSync(托盘图标路径) ? 托盘图标路径 : path.join(__dirname, '..', 'logo.ico'));
+      托盘.setToolTip(APP_NAME);
+      const 刷新托盘菜单 = () => {
+        托盘.setContextMenu(Menu.buildFromTemplate([
+          { label: '显示主窗口', click: () => {
+              if (主窗口) { if (主窗口.isMinimized()) 主窗口.restore(); 主窗口.show(); 主窗口.focus(); }
+            } },
+          { type: 'separator' },
+          { label: '退出', click: () => { process.env.DAA_TRAY = '1'; app.quit(); } },
+        ]));
+      };
+      刷新托盘菜单();
+      托盘.on('double-click', () => { if (主窗口) { 主窗口.show(); 主窗口.focus(); } });
+      // 关窗口 = 隐藏到托盘（不退出；DAA_TRAY 标志让 window-all-closed 不再触发退出）
+      process.env.DAA_TRAY = '1';
+      主窗口.on('close', (e) => {
+        e.preventDefault();
+        主窗口.hide();
+      });
     } catch (e) {
       dialog.showErrorBox(`${APP_NAME}`, `启动失败：${e.message}`);
       app.quit();
@@ -148,9 +169,11 @@ if (!gotLock) {
 }
 
 app.on('before-quit', () => {
+  // 退出回收（Task 3）：先放行窗口关闭。close 的 preventDefault 会拦截 app.quit()，
+  // 不 destroy 的话托盘「退出」会杀掉后端却不退出（harness 已复现），故此处 destroy。
+  if (主窗口 && !主窗口.isDestroyed()) 主窗口.destroy();
   if (后端进程) { 后端进程.kill(); 后端进程 = null; }
 });
 app.on('window-all-closed', () => {
-  // 关窗不退出（托盘常驻在 Task 3 启用；在此之前窗口全关则退出，避免开发期孤儿进程）
-  if (!process.env.DAA_TRAY) app.quit();
+  // 托盘常驻：窗口全关不退出；退出只走托盘菜单（before-quit 回收后端进程）
 });
