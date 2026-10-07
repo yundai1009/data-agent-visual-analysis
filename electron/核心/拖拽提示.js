@@ -9,8 +9,10 @@ const 允许扩展名 = ['.csv', '.xlsx', '.xls'];
  */
 function 提取可上传文件(files) {
   return (files || []).map(f => {
-    const 扩展名 = (f.name || '').slice((f.name.lastIndexOf('.') || 0)).toLowerCase();
-    return { name: f.name, path: f.path || '', 扩展名 };
+    // 兜底 name 缺失：先取 (f||{}).name 再做 lastIndexOf（review 指出的原写法在 name=undefined 时先抛 TypeError）
+    const 文件名 = (f || {}).name || '';
+    const 扩展名 = 文件名.slice(文件名.lastIndexOf('.') || 0).toLowerCase();
+    return { name: 文件名, path: (f || {}).path || '', 扩展名 };
   }).filter(f => 允许扩展名.includes(f.扩展名));
 }
 
