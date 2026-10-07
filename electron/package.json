@@ -30,7 +30,7 @@
       "build/托盘图标.png"
     ],
     "extraResources": [
-      { "from": "dist-backend/", "to": "backend/", "filter": ["**/*", "!**/data/**"] },
+      { "from": "dist-backend/", "to": "backend/", "filter": ["**/*", "!**/data/daa.db", "!**/data/uploads/**", "!**/data/parquet/**"] },
       { "from": "../frontend/dist/", "to": "backend/_internal/frontend/dist/", "filter": ["**/*"] }
     ],
     "win": {
@@ -49,8 +49,8 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "自助式数据分析Agent平台",
-      "perMachine": false
-    },
-    "artifactName": "${productName}-${version}-${arch}.${ext}"
+      "perMachine": false,
+      "artifactName": "${productName}-${version}-${arch}.${ext}"
+    }
   }
 }
