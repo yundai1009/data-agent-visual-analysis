@@ -15,7 +15,8 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 *.egg-info/
-build/
+/build/
+# PC 端 electron/build/（托盘图标、安装说明）需要入库，故用 /build/ 精确限定根目录
 
 # ──────────────────────────────────────────────
 # 3. 虚拟环境
