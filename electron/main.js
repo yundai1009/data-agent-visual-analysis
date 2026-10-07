@@ -12,6 +12,7 @@ const 数据根目录 = () => path.join(app.getPath('appData'), '数据分析Age
 
 let 主窗口 = null;
 let 后端进程 = null;
+let 托盘 = null;
 
 /** 找到打包进 extraResources 的后端可执行文件；开发模式（electron .）用 uv run 启动。 */
 function 后端入口() {
@@ -125,7 +126,9 @@ if (!gotLock) {
   app.quit();
 } else {
   app.on('second-instance', () => {
-    if (主窗口) { if (主窗口.isMinimized()) 主窗口.restore(); 主窗口.focus(); }
+    // 托盘常驻后窗口常态是「隐藏」而非「最小化」，只 focus() 唤不回——
+    // 必须 show()（并对最小化窗口先 restore），与托盘「显示主窗口」逻辑对齐
+    if (主窗口 && !主窗口.isDestroyed()) { if (主窗口.isMinimized()) 主窗口.restore(); 主窗口.show(); 主窗口.focus(); }
   });
 
   app.whenReady().then(async () => {
@@ -141,22 +144,29 @@ if (!gotLock) {
       await 创建主窗口();
       // ===== 托盘常驻（Task 3）=====
       const { Tray, Menu } = require('electron');
+      const { 托盘菜单 } = require('./核心/托盘逻辑');
       const 托盘图标路径 = path.join(__dirname, 'build', '托盘图标.png');
-      const 托盘 = new Tray(fs.existsSync(托盘图标路径) ? 托盘图标路径 : path.join(__dirname, '..', 'logo.ico'));
+      托盘 = new Tray(fs.existsSync(托盘图标路径) ? 托盘图标路径 : path.join(__dirname, '..', 'logo.ico'));
       托盘.setToolTip(APP_NAME);
-      const 刷新托盘菜单 = () => {
-        托盘.setContextMenu(Menu.buildFromTemplate([
-          { label: '显示主窗口', click: () => {
-              if (主窗口) { if (主窗口.isMinimized()) 主窗口.restore(); 主窗口.show(); 主窗口.focus(); }
-            } },
-          { type: 'separator' },
-          { label: '退出', click: () => { process.env.DAA_TRAY = '1'; app.quit(); } },
-        ]));
-      };
-      刷新托盘菜单();
-      托盘.on('double-click', () => { if (主窗口) { 主窗口.show(); 主窗口.focus(); } });
-      // 关窗口 = 隐藏到托盘（不退出；DAA_TRAY 标志让 window-all-closed 不再触发退出）
-      process.env.DAA_TRAY = '1';
+      // 真实菜单由被单测覆盖的 托盘菜单(state) 生成，避免测试与实现漂移
+      托盘.setContextMenu(Menu.buildFromTemplate(
+        托盘菜单({ 是否主窗口可见: !!主窗口 && 主窗口.isVisible() }).map(项 => {
+          if (项.type === 'separator') return { type: 'separator' };
+          return {
+            label: 项.label,
+            click: () => {
+              if (项.id === 'show') {
+                if (主窗口 && !主窗口.isDestroyed()) { if (主窗口.isMinimized()) 主窗口.restore(); 主窗口.show(); 主窗口.focus(); }
+              } else if (项.id === 'quit') {
+                process.env.DAA_TRAY = '1';
+                app.quit();
+              }
+            },
+          };
+        })
+      ));
+      托盘.on('double-click', () => { if (主窗口 && !主窗口.isDestroyed()) { 主窗口.show(); 主窗口.focus(); } });
+      // 关窗口 = 隐藏到托盘（不退出）；退出只走托盘菜单（before-quit 回收后端进程）
       主窗口.on('close', (e) => {
         e.preventDefault();
         主窗口.hide();

@@ -5,8 +5,10 @@
  * @returns {Array<{id: string, label: string, type: 'normal'|'separator'}>}
  */
 function 托盘菜单(state) {
+  // 菜单 label 当前固定为「显示主窗口」（点击时总是 show+focus，见 main.js 映射）；
+  // state 保留入参以描述菜单结构可随窗口可见性演化的契约
   return [
-    { id: 'show', label: state.是否主窗口可见 ? '显示主窗口' : '显示主窗口', type: 'normal' },
+    { id: 'show', label: '显示主窗口', type: 'normal' },
     { id: 'separator', type: 'separator' },
     { id: 'quit', label: '退出', type: 'normal' },
   ];
