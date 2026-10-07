@@ -9,7 +9,10 @@ const path = require('node:path');
 function 读设置(目录) {
   const file = path.join(目录, 'settings.json');
   try {
-    return JSON.parse(fs.readFileSync(file, 'utf-8'));
+    // 去 UTF-8 BOM 再解析：Windows PowerShell/记事本写出的 JSON 常带 BOM，
+    // 直接 JSON.parse 会抛而被 catch 静默返回 {}（配置全部失效，难排查）
+    const raw = fs.readFileSync(file, 'utf-8').replace(/^\uFEFF/, '');
+    return JSON.parse(raw);
   } catch {
     return {};
   }

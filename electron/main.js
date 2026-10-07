@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const { spawn } = require('node:child_process');
 const { 探测空闲端口 } = require('./核心/端口探测');
 const { 读设置, 写设置 } = require('./核心/设置存取');
+const { 构建后端环境 } = require('./核心/后端配置');
 const { 比对版本 } = require('./核心/版本比对');
 
 const APP_NAME = '自助式数据分析Agent平台';
@@ -26,15 +27,13 @@ function spawnBackend(port) {
   const 数据目录 = 数据根目录();
   const dataDir = path.join(数据目录, 'data');
   fs.mkdirSync(dataDir, { recursive: true });
-  const env = {
-    ...process.env,
-    AUTH_ENABLED: 'false',
-    HOST: '127.0.0.1',
-    API_PORT: String(port),
-    PORT: String(port),
-    DAA_SQLITE_PATH: path.join(dataDir, 'daa.db'),
-    DB_BACKEND: 'sqlite',
-  };
+  // 用户设置可把后端切到 MySQL（与网页版同库，账号数据同步）+ 真实认证；
+  // 默认零配置：sqlite 本地库 + 演示模式（env 由 核心/后端配置.js 生成，有单测覆盖）
+  // 注意：设置/数据/日志统一放 数据根目录()（= %APPDATA%\数据分析Agent），不用 app.getPath('userData')
+  // —— 后者按应用名自动生成 %APPDATA%\自助式数据分析Agent平台，与 db/日志目录不一致会导致配置读空。
+  const 用户设置 = 读设置(数据目录);
+  const env = 构建后端环境(process.env, { ...用户设置, 端口: port });
+  env.DAA_SQLITE_PATH = path.join(dataDir, 'daa.db');
   const exe = 后端入口();
   if (!exe) {
     throw new Error('未找到后端可执行文件，请先执行 npm run build:backend');
@@ -104,7 +103,7 @@ async function 创建主窗口() {
       e.preventDefault();
     }
   });
-  const 设置 = 读设置(app.getPath('userData'));
+  const 设置 = 读设置(数据根目录());
   if (设置.窗口最大化) 主窗口.maximize();
   主窗口.loadURL(`http://127.0.0.1:${全局端口}`);
 }
