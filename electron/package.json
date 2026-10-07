@@ -28,7 +28,7 @@
       "preload.js",
       "核心/**/*",
       "build/托盘图标.png",
-      "../logo.ico"
+      "build/logo.ico"
     ],
     "extraResources": [
       { "from": "dist-backend/", "to": "backend/", "filter": ["**/*", "!**/data/daa.db", "!**/data/uploads/**", "!**/data/parquet/**"] },

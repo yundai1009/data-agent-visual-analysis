@@ -79,7 +79,7 @@ async function 等后端就绪(port, 超时Ms = 30000, proc = null) {
 async function 创建主窗口() {
   主窗口 = new BrowserWindow({
     width: 1440, height: 900, minWidth: 1024, minHeight: 700,
-    icon: path.join(__dirname, '..', 'logo.ico'),
+    icon: path.join(__dirname, 'build', 'logo.ico'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
