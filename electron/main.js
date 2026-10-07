@@ -13,8 +13,10 @@ const 数据根目录 = () => path.join(app.getPath('appData'), '数据分析Age
 let 主窗口 = null;
 let 后端进程 = null;
 let 托盘 = null;
+// 全局保存本次启动端口（will-navigate 校验用）；声明前置避免 TDZ 隐患
+let 全局端口 = 8000;
 
-/** 找到打包进 extraResources 的后端可执行文件；开发模式（electron .）用 uv run 启动。 */
+/** 找到打包进 extraResources 的后端可执行文件；开发模式（electron .）下不存在则抛错提示先打包。 */
 function 后端入口() {
   const packaged = path.join(process.resourcesPath, 'backend', 'daa-backend.exe');
   return fs.existsSync(packaged) ? packaged : null;
@@ -56,10 +58,12 @@ function spawnBackend(port) {
   return proc;
 }
 
-async function 等后端就绪(port, 超时Ms = 30000) {
+async function 等后端就绪(port, 超时Ms = 30000, proc = null) {
   const { execFile } = require('node:child_process');
   const 开始 = Date.now();
   while (Date.now() - 开始 < 超时Ms) {
+    // 后端进程已退出（启动即崩）→ 立即失败，不空等满 30s
+    if (proc && proc.exitCode !== null) return false;
     try {
       const { data } = await new Promise((resolve, reject) => {
         execFile('curl.exe', ['-s', '-o', 'NUL', '-w', '%{http_code}', `http://127.0.0.1:${port}/healthz`],
@@ -90,16 +94,20 @@ async function 创建主窗口() {
     return { action: 'deny' };
   });
   主窗口.webContents.on('will-navigate', (e, url) => {
-    if (!url.startsWith(`http://127.0.0.1:${全局端口}`)) e.preventDefault();
+    // 精确校验协议+主机+端口，避免 startsWith 前缀绕过（如 http://127.0.0.1:8000@evil.com）
+    try {
+      const u = new URL(url);
+      if (!(u.protocol === 'http:' && u.hostname === '127.0.0.1' && u.port === String(全局端口))) {
+        e.preventDefault();
+      }
+    } catch {
+      e.preventDefault();
+    }
   });
-  const { 读设置 } = require('./核心/设置存取');
   const 设置 = 读设置(app.getPath('userData'));
   if (设置.窗口最大化) 主窗口.maximize();
   主窗口.loadURL(`http://127.0.0.1:${全局端口}`);
 }
-
-// 全局保存本次启动端口（will-navigate 校验用）
-let 全局端口 = 8000;
 
 // IPC：拖拽取真实路径（webUtils 只能在主进程用）
 const { webUtils } = require('electron');
@@ -135,7 +143,7 @@ if (!gotLock) {
     try {
       全局端口 = await 探测空闲端口(8000);
       后端进程 = spawnBackend(全局端口);
-      const ok = await 等后端就绪(全局端口);
+      const ok = await 等后端就绪(全局端口, 30000, 后端进程);
       if (!ok) {
         dialog.showErrorBox(`${APP_NAME}`, '后端启动超时，请查看日志：%APPDATA%\\数据分析Agent\\logs\\backend.log');
         app.quit();
