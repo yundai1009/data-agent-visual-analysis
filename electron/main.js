@@ -115,10 +115,13 @@ ipcMain.handle('desktop:get-file-path', (event, file) => {
   try { return webUtils.getPathForFile(file); } catch { return ''; }
 });
 ipcMain.handle('desktop:get-version', () => app.getVersion());
+// 更新检查仓库（一期占位）：用户已决定用「专用更新仓库」（非主仓库）承载 Releases，
+// 但该仓库尚未创建——此处暂指向主仓库占位，创建后改为专用仓库地址（见 docs 后续计划）。
+const 更新仓库 = 'yundai1009/data-agent-visual-analysis';
 ipcMain.handle('desktop:check-update', async () => {
-  // 一期：GitHub Releases API（仓库远端地址与主仓库一致；发布时用同一个 tag）
+  // 一期：GitHub Releases API（比对最新 tag 与本版，仅提示不自动下载；二期接自动安装）
   try {
-    const 响应 = await fetch('https://api.github.com/repos/yundai1009/data-agent-visual-analysis/releases/latest');
+    const 响应 = await fetch(`https://api.github.com/repos/${更新仓库}/releases/latest`);
     if (!响应.ok) return { 状态: '未知' };
     const 发布 = await 响应.json();
     const 结论 = 比对版本(app.getVersion(), 发布.tag_name.replace(/^v/i, ''));
