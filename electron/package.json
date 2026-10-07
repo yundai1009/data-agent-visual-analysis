@@ -27,11 +27,11 @@
       "main.js",
       "preload.js",
       "核心/**/*",
-      "../frontend/dist/**/*",
-      "dist-backend/**/*"
+      "build/托盘图标.png"
     ],
     "extraResources": [
-      { "from": "dist-backend/", "to": "backend/", "filter": ["**/*"] }
+      { "from": "dist-backend/", "to": "backend/", "filter": ["**/*", "!**/data/**"] },
+      { "from": "../frontend/dist/", "to": "backend/_internal/frontend/dist/", "filter": ["**/*"] }
     ],
     "win": {
       "target": [
@@ -39,6 +39,9 @@
         { "target": "portable", "arch": ["x64"] }
       ],
       "icon": "../logo.ico"
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-${arch}-portable.${ext}"
     },
     "nsis": {
       "oneClick": false,
