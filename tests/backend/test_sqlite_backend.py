@@ -13,11 +13,11 @@ if PROJECT_ROOT not in sys.path:
 
 import pytest
 
-from 后端_核心.存储 import backend, sqlite_backend, sqlite_repo
+from 后端_核心.存储 import 存储后端 as backend, SQLite后端 as sqlite_backend, SQLite仓储 as sqlite_repo
 
 
 def test_连接可执行查询并提交(tmp_path, monkeypatch):
-    from config import settings
+    from 配置 import 设置 as settings
     monkeypatch.setenv("DAA_SQLITE_PATH", str(tmp_path / "t.db"))
     monkeypatch.setattr(settings.EnvConfig, "SQLITE_PATH", str(tmp_path / "t.db"), raising=False)
     with sqlite_backend.get_conn() as conn:
@@ -35,7 +35,7 @@ def test_异常时回滚不残留(tmp_path, monkeypatch):
     autocommit、不参与回滚（搬迁前原实现同样如此，属既有语义，本任务不改）；
     回滚保证的是「异常路径下已写入的数据不残留」——故断言 INSERT 的行数为 0。
     """
-    from config import settings
+    from 配置 import 设置 as settings
     monkeypatch.setenv("DAA_SQLITE_PATH", str(tmp_path / "t.db"))
     monkeypatch.setattr(settings.EnvConfig, "SQLITE_PATH", str(tmp_path / "t.db"), raising=False)
     with pytest.raises(RuntimeError):
@@ -49,7 +49,7 @@ def test_异常时回滚不残留(tmp_path, monkeypatch):
 
 
 def test_行工厂支持按列名访问(tmp_path, monkeypatch):
-    from config import settings
+    from 配置 import 设置 as settings
     monkeypatch.setenv("DAA_SQLITE_PATH", str(tmp_path / "t.db"))
     monkeypatch.setattr(settings.EnvConfig, "SQLITE_PATH", str(tmp_path / "t.db"), raising=False)
     with sqlite_backend.get_conn() as conn:
@@ -66,7 +66,7 @@ def test_写锁与backend是同一对象():
 
 
 def test_解析db路径_环境变量优先(tmp_path, monkeypatch):
-    from config import settings
+    from 配置 import 设置 as settings
     目标 = tmp_path / "env.db"
     monkeypatch.setenv("DAA_SQLITE_PATH", str(目标))
     monkeypatch.setattr(settings.EnvConfig, "SQLITE_PATH", str(tmp_path / "cfg.db"), raising=False)
@@ -74,7 +74,7 @@ def test_解析db路径_环境变量优先(tmp_path, monkeypatch):
 
 
 def test_解析db路径_回退配置(tmp_path, monkeypatch):
-    from config import settings
+    from 配置 import 设置 as settings
     配置路径 = tmp_path / "cfg.db"
     monkeypatch.delenv("DAA_SQLITE_PATH", raising=False)
     monkeypatch.setattr(settings.EnvConfig, "SQLITE_PATH", str(配置路径), raising=False)

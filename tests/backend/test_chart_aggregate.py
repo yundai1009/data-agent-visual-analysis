@@ -6,7 +6,7 @@
 2. 直方图 数值字段 → 值列指向"记录数"（原指向桶标签文本列 → 全 0）
 3. 直方图 文本字段 → 分类计数（原返回原始明细）
 4. 聚合分析执行器 x轴/分组字段 为 list（GLM 风格）→ 归一化不抛 unhashable
-5. eval_agent._构造样例df 按画像构造可聚合样例
+5. 评测智能体._构造样例df 按画像构造可聚合样例
 """
 from __future__ import annotations
 
@@ -20,8 +20,8 @@ PROJECT_ROOT = str(Path(__file__).resolve().parent.parent)
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from 后端_核心 import report_generator as generator
-from 后端_核心.agent import executors
+from 后端_核心 import 报表生成器 as generator
+from 后端_核心.智能体 import 执行器 as executors
 
 
 @pytest.fixture
@@ -88,17 +88,17 @@ def test_聚合执行器分组字段list归一化():
 
 
 def test_eval构造样例df():
-    """eval_agent._构造样例df 按画像生成可聚合 DataFrame（字段对齐/可数值化）。"""
-    from scripts import eval_agent
+    """评测智能体._构造样例df 按画像生成可聚合 DataFrame（字段对齐/可数值化）。"""
+    from 脚本 import 评测智能体
     import importlib
-    importlib.reload(eval_agent)
+    importlib.reload(评测智能体)
     画像 = {
         "字段列表": ["地区", "销售额", "月份"],
         "数值字段": ["销售额"],
         "分类字段": ["地区"],
         "日期字段": ["月份"],
     }
-    df = eval_agent._构造样例df(画像)
+    df = 评测智能体._构造样例df(画像)
     assert len(df) == 60
     assert list(df.columns) == ["地区", "销售额", "月份"]
     assert pd.api.types.is_numeric_dtype(df["销售额"])

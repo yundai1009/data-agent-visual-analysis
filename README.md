@@ -71,17 +71,17 @@
 ```
 你在网页输入"按地区统计销售额占比"
    ↓
-frontend/src/pages/Analysis.jsx   ← 网页把这句话交给前端
+frontend/src/页面/智能分析.jsx   ← 网页把这句话交给前端
    ↓
-frontend/src/api/endpoints.js     ← 前端打包成请求，发给后端
+frontend/src/接口/接口端点.js     ← 前端打包成请求，发给后端
    ↓
-api/routes/reports.py             ← 后端收到请求
+接口/路由/报表.py             ← 后端收到请求
    ↓
-后端_核心/agent/orchestrator.py   ← Agent 大脑：理解意图（LLM 或关键词规则）
+后端_核心/智能体/编排器.py   ← Agent 大脑：理解意图（LLM 或关键词规则）
    ↓
-后端_核心/agent/tools.py          ← Agent 调工具：选字段、聚合计算
+后端_核心/智能体/工具集.py          ← Agent 调工具：选字段、聚合计算
    ↓
-后端_核心/report_generator.py     ← 生成图表配置 + 结论
+后端_核心/报表生成器.py     ← 生成图表配置 + 结论
    ↓
 后端把结果存进 data/daa.db        ← 记账
    ↓
@@ -103,7 +103,7 @@ api/routes/reports.py             ← 后端收到请求
 
 1. `README.md` → `docs/使用指南/`（先会用）
 2. `docs/工程文档/从零理解项目.md`（理解设计，本地文档，可问作者要）
-3. 只读 `api/routes/reports.py` + `frontend/src/pages/Analysis.jsx`（看一条请求从浏览器到报表的完整链路）
+3. 只读 `接口/路由/报表.py` + `frontend/src/页面/智能分析.jsx`（看一条请求从浏览器到报表的完整链路）
 4. 其余文件**看完这一条链路前不要碰**——它们是这条链路上各环节的"零件"，看零件前先懂整车
 
 ---
@@ -394,9 +394,9 @@ python -m pytest tests/ -v
 
 ### 评测结果（Golden Set，36 条）
 
-> 评测脚本 `scripts/eval_agent.py` 覆盖柱状图/折线图/饼图/散点图/热力图/堆积柱状图/面积图/雷达图等 10 种图表类型，四维指标分别统计。
+> 评测脚本 `脚本/评测智能体.py` 覆盖柱状图/折线图/饼图/散点图/热力图/堆积柱状图/面积图/雷达图等 10 种图表类型，四维指标分别统计。
 >
-> 运行方式：`python scripts/eval_agent.py`（规则基线，秒级）；`--llm` 走真实 LLM 路径（需服务端配 key，36 条 × 3 轮 ReAct 较耗时）；`--verbose` 逐条看差异。
+> 运行方式：`python 脚本/评测智能体.py`（规则基线，秒级）；`--llm` 走真实 LLM 路径（需服务端配 key，36 条 × 3 轮 ReAct 较耗时）；`--verbose` 逐条看差异。
 
 **当前为规则兜底基线**（无 LLM key，自动选字段改造后的最新成绩）：
 
@@ -430,7 +430,7 @@ python -m pytest tests/ -v
 
 > 多智能体模式增加了质量审查闭环和打回重试机制，代价是更高的延迟和 token 消耗。当前标注"待测"的数据需配置 LLM key 后运行评测。单 Agent 模式在大多数场景下已能覆盖需求。
 
-> 配好 LLM key 后跑 `python scripts/eval_agent.py --verbose` 即可更新 LLM 路径分数，验证提升效果。
+> 配好 LLM key 后跑 `python 脚本/评测智能体.py --verbose` 即可更新 LLM 路径分数，验证提升效果。
 
 ### 界面预览
 

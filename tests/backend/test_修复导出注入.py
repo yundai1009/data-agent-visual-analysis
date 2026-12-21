@@ -49,11 +49,11 @@ _INJECT_CSV = (
 def client(tmp_path_factory):
     tmp_dir = tmp_path_factory.mktemp("fix_export_inject")
     os.environ["DAA_SQLITE_PATH"] = str(tmp_dir / "test.db")
-    from config import settings
+    from 配置 import 设置 as settings
     settings.EnvConfig.SQLITE_PATH = str(tmp_dir / "test.db")
     settings.EnvConfig.AUTH_ENABLED = True
 
-    from services import email_service
+    from 服务 import 邮件服务 as email_service
 
     def _fake_send(email: str, code: str) -> bool:
         _SENT_CODES[email] = code
@@ -63,7 +63,7 @@ def client(tmp_path_factory):
     email_service.发送验证码邮件 = _fake_send
     try:
         from fastapi.testclient import TestClient
-        from api.main import app
+        from 接口.入口 import app
         with TestClient(app) as c:
             yield c
     finally:
@@ -114,34 +114,34 @@ def _zip文本(content: bytes) -> dict:
 
 class Test共享转义函数:
     def test_等号开头加前缀(self):
-        from api.routes.reports import _公式注入转义
+        from 接口.路由.报表 import _公式注入转义
         assert _公式注入转义("=SUM(A1:A2)") == "'=SUM(A1:A2)"
 
     def test_at符号开头加前缀(self):
-        from api.routes.reports import _公式注入转义
+        from 接口.路由.报表 import _公式注入转义
         assert _公式注入转义("@cmd") == "'@cmd"
 
     def test_加减号开头加前缀(self):
-        from api.routes.reports import _公式注入转义
+        from 接口.路由.报表 import _公式注入转义
         assert _公式注入转义("+1") == "'+1"
         assert _公式注入转义("-1") == "'-1"
 
     def test_前导空格绕过被堵(self):
-        from api.routes.reports import _公式注入转义
+        from 接口.路由.报表 import _公式注入转义
         assert _公式注入转义("  =1") == "'  =1"
 
     def test_前导TAB绕过被堵(self):
-        from api.routes.reports import _公式注入转义
+        from 接口.路由.报表 import _公式注入转义
         assert _公式注入转义("\t=cmd") == "'\t=cmd"
 
     def test_普通值与非str不动(self):
-        from api.routes.reports import _公式注入转义
+        from 接口.路由.报表 import _公式注入转义
         assert _公式注入转义("正常值") == "正常值"
         assert _公式注入转义(123) == 123
         assert _公式注入转义(None) is None
 
     def test_整行转义_含表头key(self):
-        from api.routes.reports import _公式注入转义行
+        from 接口.路由.报表 import _公式注入转义行
         row = {"=值": "=SUM(A1:A2)", "地区": "@cmd", "数量": 100}
         assert _公式注入转义行(row) == {"'=值": "'=SUM(A1:A2)", "地区": "'@cmd", "数量": 100}
 

@@ -48,11 +48,11 @@ _F4_CSV = (
 def client(tmp_path_factory):
     tmp_dir = tmp_path_factory.mktemp("fix_export_format")
     os.environ["DAA_SQLITE_PATH"] = str(tmp_dir / "test.db")
-    from config import settings
+    from 配置 import 设置 as settings
     settings.EnvConfig.SQLITE_PATH = str(tmp_dir / "test.db")
     settings.EnvConfig.AUTH_ENABLED = True
 
-    from services import email_service
+    from 服务 import 邮件服务 as email_service
 
     def _fake_send(email: str, code: str) -> bool:
         _SENT_CODES[email] = code
@@ -62,7 +62,7 @@ def client(tmp_path_factory):
     email_service.发送验证码邮件 = _fake_send
     try:
         from fastapi.testclient import TestClient
-        from api.main import app
+        from 接口.入口 import app
         with TestClient(app) as c:
             yield c
     finally:
@@ -128,24 +128,24 @@ def _xlsx单元格值(content: bytes) -> list:
 
 class Test导出值格式化:
     def test_ISO日期零点截取为日期(self):
-        from api.routes.reports import _导出值格式化
+        from 接口.路由.报表 import _导出值格式化
         assert _导出值格式化("2024-01-01T00:00:00") == "2024-01-01"
 
     def test_ISO日期带时分保留(self):
-        from api.routes.reports import _导出值格式化
+        from 接口.路由.报表 import _导出值格式化
         assert _导出值格式化("2024-01-01T08:30:00") == "2024-01-01 08:30"
 
     def test_浮点噪声去噪(self):
-        from api.routes.reports import _导出值格式化
+        from 接口.路由.报表 import _导出值格式化
         assert _导出值格式化(6933736.7700000005) == 6933736.77
         assert _导出值格式化(200.5) == 200.5  # 非噪声浮点保持业务精度
 
     def test_整数化浮点(self):
-        from api.routes.reports import _导出值格式化
+        from 接口.路由.报表 import _导出值格式化
         assert _导出值格式化(100.0) == 100
 
     def test_其余值原样(self):
-        from api.routes.reports import _导出值格式化
+        from 接口.路由.报表 import _导出值格式化
         assert _导出值格式化("普通文本") == "普通文本"
         assert _导出值格式化(None) is None
         assert _导出值格式化(123) == 123

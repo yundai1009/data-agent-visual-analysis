@@ -7,7 +7,7 @@
 
 **读旧文档前先知道的三条演进**
 
-1. **模块改名**：仓库同时存在中文别名与英文名两套文件，**真实 import 路径是英文名**。`llm客户端.py` → `后端_核心/agent/llm_client.py`；`编排器.py` → `后端_核心/agent/orchestrator.py`；`工具集.py` → `后端_核心/agent/tools.py`；`记忆.py` → `后端_核心/agent/memory.py`；`上传报表生成器.py` → `后端_核心/report_generator.py`。
+1. **模块改名**：仓库同时存在中文别名与英文名两套文件，**真实 import 路径是英文名**。`llm客户端.py` → `后端_核心/智能体/LLM客户端.py`；`编排器.py` → `后端_核心/智能体/编排器.py`；`工具集.py` → `后端_核心/智能体/工具集.py`；`记忆.py` → `后端_核心/智能体/记忆.py`；`上传报表生成器.py` → `后端_核心/报表生成器.py`。
 2. **配置从「全局一份 .env」演进到「请求级配置 + 18 家预设供应商 + 用户自带 Key（BYOK）」**：不再有"临时改全局变量"这种并发不安全做法。
 3. **阶段六十一加固了向量记忆**：embedding 拆出独立配置项，并在启动时做一致性硬闸（同库不得混用不同 embedding 模型）；容量从「一把全局尺子」改成按用户分层。
 4. **阶段六十三补上了「配置本身配错」这一层**：真机实测发现「端点用第三方、模型名却靠缺省回落成 `text-embedding-3-small`」时，
@@ -43,7 +43,7 @@ LLM_EMBEDDING_MODEL=text-embedding-3-small
 # LLM_EMBEDDING_API_KEY=     # 留空则回落 LLM_API_KEY（同供应商场景不必重复配）
 ```
 
-> **为什么必须单列这三项**（阶段六十一 D1）：不同供应商的 embedding 模型名与向量维度都不一样，混用会得到"能存不能查"的静默损坏库。`config/settings.py:47-58` 的注释写明了这条坑。
+> **为什么必须单列这三项**（阶段六十一 D1）：不同供应商的 embedding 模型名与向量维度都不一样，混用会得到"能存不能查"的静默损坏库。`配置/设置.py:47-58` 的注释写明了这条坑。
 >
 > **最典型的踩坑现场（阶段六十三 F1，实测抓获）**：只配了 `LLM_BASE_URL=https://open.bigmodel.cn/api/paas/v4` + `LLM_MODEL=glm-4-flash`，
 > 三项 `LLM_EMBEDDING_*` 一个都没配。回落链于是拼出「智谱端点 + `text-embedding-3-small`」，
@@ -65,7 +65,7 @@ LLM_EMBEDDING_MODEL=text-embedding-3-small
 > **上线前必跑一次**（配置对了 ≠ 记忆真的在用，阶段 63~65 的 F1/F5 都是从这一步漏过去的）：
 >
 > ```bash
-> python scripts/自检记忆库.py     # 7 步：配置同源 → 真调 embedding → 指纹 → 写入
+> python 脚本/自检记忆库.py     # 7 步：配置同源 → 真调 embedding → 指纹 → 写入
 >                                  # → 换一种问法语义回捞 → 跨用户隔离反证 → 条数自增
 > echo $?                          # 0 才算通过；2/3/4/5/6/7/8 分别对应失败在哪一步
 > ```
@@ -73,7 +73,7 @@ LLM_EMBEDDING_MODEL=text-embedding-3-small
 > 它和 `/healthz.memory.嵌入配置同源` 的分工：后者是**零网络的静态自检**（每秒都可能被轮询，绝不能变成
 > 计费调用），只证「配置自洽」；自检脚本才证「真能调通、真能召回」。两者都过才敢说记忆上线了。
 
-### 其余可调项（`config/settings.py`）
+### 其余可调项（`配置/设置.py`）
 
 | 变量 | 默认 | 作用 |
 |---|---|---|
@@ -88,15 +88,15 @@ LLM_EMBEDDING_MODEL=text-embedding-3-small
 
 ## 二、18 家预设供应商
 
-配置文件：`config/providers.toml`（153 行）。每个 provider 声明 `name / label / base_url / models / default / api_key_env / note`。
+配置文件：`配置/供应商.toml`（153 行）。每个 provider 声明 `name / label / base_url / models / default / api_key_env / note`。
 
 **内置列表**：deepseek、openai、gemini、claude、mistral、groq、xai、glm、qwen、kimi、doubao、ernie、hunyuan、minimax、stepfun、yi、openrouter、siliconflow。
 
-> ⚠️ **TOML 里不写 `kind` 键**：当前 18 家全部是 OpenAI 兼容的 `/chat/completions` 协议，所以 `kind` 缺省即 `openai`。加载时 `config/settings.py:160` 是 `if not name or p.get("kind", "openai") != "openai": continue`——**写别的值会被静默跳过**（不报错、该 provider 直接消失）。Claude 官方端点也列在表里，但它走的是 Anthropic 原生协议，实际接入需换类 OpenAI 的中转服务，否则请求格式对不上。
+> ⚠️ **TOML 里不写 `kind` 键**：当前 18 家全部是 OpenAI 兼容的 `/chat/completions` 协议，所以 `kind` 缺省即 `openai`。加载时 `配置/设置.py:160` 是 `if not name or p.get("kind", "openai") != "openai": continue`——**写别的值会被静默跳过**（不报错、该 provider 直接消失）。Claude 官方端点也列在表里，但它走的是 Anthropic 原生协议，实际接入需换类 OpenAI 的中转服务，否则请求格式对不上。
 
-- 加载入口：`config/settings.py` 的 `_加载LLMProviders()`（`:144-196`）；文件缺失或 TOML 解析失败 → 回退到内置默认表（deepseek / openai / siliconflow 三家），**服务照常启动**。
-- 类定义完成后统一赋值：`EnvConfig.LLM_PROVIDERS = EnvConfig._加载LLMProviders()`（`config/settings.py:200`）——必须放在类体末尾，因为 `_加载LLMProviders` 是 staticmethod，类体里直接调用时它还没绑定。
-- 用户可在前端增删自定义供应商：`frontend/src/components/LLMConfig.jsx`，对应接口 `GET /auth/llm-providers`、`POST /auth/llm-providers/custom`、`DELETE /auth/llm-providers/custom/{name}`、`POST /auth/llm-providers/test`。新增供应商的 base_url 会过 SSRF 校验。
+- 加载入口：`配置/设置.py` 的 `_加载LLMProviders()`（`:144-196`）；文件缺失或 TOML 解析失败 → 回退到内置默认表（deepseek / openai / siliconflow 三家），**服务照常启动**。
+- 类定义完成后统一赋值：`EnvConfig.LLM_PROVIDERS = EnvConfig._加载LLMProviders()`（`配置/设置.py:200`）——必须放在类体末尾，因为 `_加载LLMProviders` 是 staticmethod，类体里直接调用时它还没绑定。
+- 用户可在前端增删自定义供应商：`frontend/src/组件/LLM配置.jsx`，对应接口 `GET /auth/llm-providers`、`POST /auth/llm-providers/custom`、`DELETE /auth/llm-providers/custom/{name}`、`POST /auth/llm-providers/test`。新增供应商的 base_url 会过 SSRF 校验。
 
 ---
 
@@ -113,7 +113,7 @@ LLM_EMBEDDING_MODEL=text-embedding-3-small
 
 **隔离原则：请求级配置，不碰全局。**
 
-`config/settings.py:204` 的 `@dataclass(frozen=True) class LLMRequestConfig` 字段为 `provider / base_url / model / api_key / llm_fail_reason`，每次生成报表时按用户选择构造，沿调用链显式传递。
+`配置/设置.py:204` 的 `@dataclass(frozen=True) class LLMRequestConfig` 字段为 `provider / base_url / model / api_key / llm_fail_reason`，每次生成报表时按用户选择构造，沿调用链显式传递。
 
 > **为什么不选"临时改 `EnvConfig.LLM_BASE_URL` 再 try/finally 还原"**：两个用户同时发请求必然互相污染，还依赖 try/finally 万无一失。frozen dataclass 让每个请求的配置在整条链路上"看得见"，并发请求互不干扰（这是阶段 12 收尾时的改造点）。
 
@@ -131,11 +131,11 @@ LLM_EMBEDDING_MODEL=text-embedding-3-small
 | SSRF 防护 | base_url 出站前做地址校验（`llm_client.py:264`）；**且禁用重定向**（`allow_redirects=False`，`:299`/`:304`/`:434`），防"校验通过后再 302 到内网"绕过 |
 | 重试与退避 | 最多尝试 3 次（首发 + 2 次重试），指数退避 0.5s / 1s，仅对 429 / 5xx / 408 / 网络异常重试（`llm_client.py:286-321`） |
 | 超时 | 单次调用 ≤ `LLM_TIMEOUT` 秒（默认 60，`llm_client.py:285`） | `llm_client.py` |
-| 配额 | 每日 token 与请求数双配额 | `config/settings.py:123-124` |
-| 凭据落库 | BYOK Key 用 `LLM_KEY_ENCRYPTION_KEY` 加密；管理端读用户列表时该字段被查询层剔除，而非事后过滤 | `config/settings.py:136`、`repositories/admin_repo.py` |
+| 配额 | 每日 token 与请求数双配额 | `配置/设置.py:123-124` |
+| 凭据落库 | BYOK Key 用 `LLM_KEY_ENCRYPTION_KEY` 加密；管理端读用户列表时该字段被查询层剔除，而非事后过滤 | `配置/设置.py:136`、`仓储/管理仓储.py` |
 | 失败回退 | 未配置 / 超时 / 非 200 / 无 tool_call / 字段越界 → 全部降级为关键词规则，主链路不报错 | `orchestrator.py` |
 | 可观测性 | 每个失败节点 `logger.warning`（`:306`/`:317`/`:320`/`:329`）；响应带 `意图来源` 与 `LLM失败原因`，由 `llm_client.py:73 最近LLM失败()` / `:91 _解释HTTP状态()` 汇总 |
-| 启动硬闸 | 记忆库 embedding 指纹与当前配置不一致 → 拒绝启动（宁可停服也不产出静默损坏的向量库） | `api/main.py` 第 6 道防线 |
+| 启动硬闸 | 记忆库 embedding 指纹与当前配置不一致 → 拒绝启动（宁可停服也不产出静默损坏的向量库） | `接口/入口.py` 第 6 道防线 |
 | 配置自检 | embedding 端点/模型/Key 不同源 → **启动 ERROR 告警 + `/healthz.memory.嵌入配置同源=False`**，但**不拦启动** | `llm_client.检查嵌入配置()`（阶段六十三） |
 
 > **两道的分工别搞混**（阶段六十三定的边界）：
@@ -169,7 +169,7 @@ LLM_EMBEDDING_MODEL=text-embedding-3-small
 自助式数据分析Agent平台/
 ├── config/
 │   ├── settings.py            # EnvConfig 全部环境变量 + LLMRequestConfig 请求级配置
-│   └── providers.toml         # 18 家预设供应商
+│   └── 供应商.toml         # 18 家预设供应商
 ├── 后端_核心/
 │   ├── agent/
 │   │   ├── llm_client.py      # 唯一出网调用点：SSRF 校验/重试退避/JSON 容错解析/tool_call 抽取/embedding
@@ -178,7 +178,7 @@ LLM_EMBEDDING_MODEL=text-embedding-3-small
 │   │   ├── memory.py          # 阶段六十一：向量记忆（指纹校验、容量治理）
 │   │   └── multi_agent.py     # 多智能体模式
 │   └── report_generator.py    # 调编排器；失败回退关键词规则；合并用户显式字段
-└── api/routes/reports.py      # /reports/generate、/reports/generate-stream
+└── 接口/路由/报表.py      # /reports/generate、/reports/generate-stream
 ```
 
 ---
@@ -235,23 +235,23 @@ curl -X POST http://127.0.0.1:8000/reports/generate `
 | HTTP 429 | 触发限流或额度。系统会自动重试 2 次并指数退避；持续 429 就是真限流了，查供应商账户 |
 | HTTP 5xx | 供应商侧故障，自动重试后仍失败则降级为规则，`llm_fail_reason` 里有原文 |
 | 响应里 `意图来源: 规则` | LLM 没配、调用失败或输出被白名单判负。看后端日志的 `LLM 调用失败` 警告行 |
-| 启动被拒："记忆库 embedding 指纹不一致" | 改了 `LLM_EMBEDDING_*` 但旧向量库还是上一个模型建的。跑 `python scripts/重建记忆库.py --dry-run` 看它怎么判：**0 条 + 指纹旧 = 只需重新盖章，一条用户数据都不丢**（阶段六十五 修 F5 后的新分支），确有数据时才会走「删除重建」并如实报出条数。两条路径都可能不可逆，所以脚本强制你显式 `--yes` |
+| 启动被拒："记忆库 embedding 指纹不一致" | 改了 `LLM_EMBEDDING_*` 但旧向量库还是上一个模型建的。跑 `python 脚本/重建记忆库.py --dry-run` 看它怎么判：**0 条 + 指纹旧 = 只需重新盖章，一条用户数据都不丢**（阶段六十五 修 F5 后的新分支），确有数据时才会走「删除重建」并如实报出条数。两条路径都可能不可逆，所以脚本强制你显式 `--yes` |
 | 记忆功能静默失效 | `LLM_EMBEDDING_*` 没配（`llm_client.py:417-422` 只 warning 后返回 None），或 embedding 端点返回 401/400 被吞掉（`:439-442`）。**先看 `/healthz` 的 `memory.嵌入配置同源`**（阶段六十三新增）：`false` = 配置就配错了，`说明` 字段直接写清错在哪、怎么改 |
-| `嵌入配置同源: true` 但记忆还是空的 | `检查嵌入配置()` 是**零网络静态自检**，只能证明「配置自洽」，不能证明「真能调通」（阶段 63~65 的 F1 就是配置自洽却 400）。用 `python scripts/自检记忆库.py` 真调一次：退出码 3 = embedding 调不通，其余按步数定位 |
+| `嵌入配置同源: true` 但记忆还是空的 | `检查嵌入配置()` 是**零网络静态自检**，只能证明「配置自洽」，不能证明「真能调通」（阶段 63~65 的 F1 就是配置自洽却 400）。用 `python 脚本/自检记忆库.py` 真调一次：退出码 3 = embedding 调不通，其余按步数定位 |
 | `嵌入配置同源: 未知` | 没配 Key（或还是占位符）→ 记忆链路整体不读写，这是部署的合法状态，不算配置错。`/healthz.memory.ok` 仍然是「库可读」的语义 |
 | 分析秒回、以为没走 LLM | 命中了规则快速通道（`orchestrator.py:261-284`），耗时接近 0 是**设计如此**。看报表的 `意图来源`：`规则-受控语句` / `规则-快速路由` = 没调 LLM，`LLM` = 真调了 |
-| 换了 embedding 模型但**没**被拦住 | 已知限制：指纹硬闸只对**新建库**有效。老库缺指纹字段时按"未知"放行，换模型既不报错也不启动失败。判断办法：`python scripts/重建记忆库.py --dry-run`——回「指纹与当前配置一致」才是真启用过，回「一个指纹字段都没有」说明这个库从没真正写入过记忆 |
+| 换了 embedding 模型但**没**被拦住 | 已知限制：指纹硬闸只对**新建库**有效。老库缺指纹字段时按"未知"放行，换模型既不报错也不启动失败。判断办法：`python 脚本/重建记忆库.py --dry-run`——回「指纹与当前配置一致」才是真启用过，回「一个指纹字段都没有」说明这个库从没真正写入过记忆 |
 | 跑了 `--yes` 报 `NotFoundError` | 阶段六十五 之前的老脚本对不存在的 collection 无条件 `delete_collection`。现在已修：库不存在时直接新建。当前 `HEAD` 若还报这个错，说明脚本比代码旧 |
 
-> `/healthz` 会同时返回数据库与记忆库状态（`api/main.py`）。记忆块**不会**把整体状态降级为失败——它只做观测，不拖垮可用性。
+> `/healthz` 会同时返回数据库与记忆库状态（`接口/入口.py`）。记忆块**不会**把整体状态降级为失败——它只做观测，不拖垮可用性。
 
 ---
 
 ## 十、相关文件
 
-- 配置定义：`config/settings.py`、`config/providers.toml`
-- 出网唯一入口：`后端_核心/agent/llm_client.py`
-- 编排与工具：`后端_核心/agent/orchestrator.py`、`后端_核心/agent/tools.py`
-- 向量记忆：`后端_核心/agent/memory.py`
-- 前端配置界面：`frontend/src/components/LLMConfig.jsx`
+- 配置定义：`配置/设置.py`、`配置/供应商.toml`
+- 出网唯一入口：`后端_核心/智能体/LLM客户端.py`
+- 编排与工具：`后端_核心/智能体/编排器.py`、`后端_核心/智能体/工具集.py`
+- 向量记忆：`后端_核心/智能体/记忆.py`
+- 前端配置界面：`frontend/src/组件/LLM配置.jsx`
 - 历史演进（阶段 50/51）：`docs/工程文档/阶段50-LLM-VCR实施计划.md`、`docs/工程文档/阶段51-实施计划.md`

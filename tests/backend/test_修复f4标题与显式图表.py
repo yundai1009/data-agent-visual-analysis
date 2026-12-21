@@ -21,8 +21,8 @@ PROJECT_ROOT = str(Path(__file__).resolve().parent.parent)
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from 后端_核心 import report_generator as generator
-from 后端_核心.field_selector import _受控语句配置
+from 后端_核心 import 报表生成器 as generator
+from 后端_核心.规则意图 import _受控语句配置
 
 
 @pytest.fixture

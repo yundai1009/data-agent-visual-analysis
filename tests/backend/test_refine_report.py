@@ -7,7 +7,7 @@
 """
 import pytest
 
-from 后端_核心 import refine_report
+from 后端_核心 import 图表微调 as refine_report
 
 
 def test_字段名模式_识别ID字段():
@@ -134,7 +134,7 @@ def test_解析_不认识需确认():
     assert need is True and e is None
 
 def _测试画像(df):
-    from 后端_核心.profile import 生成数据画像
+    from 后端_核心.数据画像 import 生成数据画像
     return 生成数据画像(df)
 
 def test_重算_换X轴聚合():
@@ -247,7 +247,7 @@ def test_重算_切非饼_清除残留名称值():
 
 def test_阶段85_允许图表类型与生成器对齐():
     # 阶段八十五：精细化编辑可切类型必须与 report_generator.图表类型映射 对齐
-    from 后端_核心.report_generator import 图表类型映射
+    from 后端_核心.报表生成器 import 图表类型映射
     assert refine_report._允许图表类型 == {k for k in 图表类型映射 if k != "自动推荐"}
 
 

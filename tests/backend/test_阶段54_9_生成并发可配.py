@@ -27,11 +27,11 @@ _SENT_CODES: dict = {}
 def client(tmp_path_factory):
     tmp_dir = tmp_path_factory.mktemp("fix549_e3_gen")
     os.environ["DAA_SQLITE_PATH"] = str(tmp_dir / "test.db")
-    from config import settings
+    from 配置 import 设置 as settings
     settings.EnvConfig.SQLITE_PATH = str(tmp_dir / "test.db")
     settings.EnvConfig.AUTH_ENABLED = True
 
-    from services import email_service
+    from 服务 import 邮件服务 as email_service
 
     def _fake_send(email: str, code: str) -> bool:
         _SENT_CODES[email] = code
@@ -41,7 +41,7 @@ def client(tmp_path_factory):
     email_service.发送验证码邮件 = _fake_send
     try:
         from fastapi.testclient import TestClient
-        from api.main import app
+        from 接口.入口 import app
         with TestClient(app) as c:
             yield c
     finally:
@@ -63,21 +63,21 @@ def _register(client, username):
 
 def test_生成并发上限_默认按核数(monkeypatch: pytest.MonkeyPatch):
     """E3：默认 = max(4, os.cpu_count() or 4)——不再硬编码 4。"""
-    from api.routes.reports import _生成并发上限
+    from 接口.路由.报表 import _生成并发上限
     monkeypatch.delenv("DAA_GENERATE_CONCURRENCY", raising=False)
     assert _生成并发上限() == max(4, os.cpu_count() or 4)
 
 
 def test_生成并发上限_env可覆盖(monkeypatch: pytest.MonkeyPatch):
     """E3：DAA_GENERATE_CONCURRENCY=2 → 上限=2（可配）。"""
-    from api.routes.reports import _生成并发上限
+    from 接口.路由.报表 import _生成并发上限
     monkeypatch.setenv("DAA_GENERATE_CONCURRENCY", "2")
     assert _生成并发上限() == 2
 
 
 def test_生成并发上限_非法env回落默认(monkeypatch: pytest.MonkeyPatch):
     """E3：非法/非正数 env 回落默认（不因配置错误静默崩服务）。"""
-    from api.routes.reports import _生成并发上限
+    from 接口.路由.报表 import _生成并发上限
     monkeypatch.setenv("DAA_GENERATE_CONCURRENCY", "abc")
     assert _生成并发上限() == max(4, os.cpu_count() or 4)
     monkeypatch.setenv("DAA_GENERATE_CONCURRENCY", "0")
@@ -87,7 +87,7 @@ def test_生成并发上限_非法env回落默认(monkeypatch: pytest.MonkeyPatc
 def test_信号量按env可配_占满2后第3个503(client, monkeypatch: pytest.MonkeyPatch):
     """E3 端到端：env=2 创建的信号量占满 2 后，第 3 个 generate 请求仍 503
     （并发上限语义不破坏，只是上限值可配更高）。"""
-    from api.routes import reports as _routes
+    from 接口.路由 import 报表 as _routes
     token = _register(client, "gen_user1")
     monkeypatch.setenv("DAA_GENERATE_CONCURRENCY", "2")
     sem2 = _routes._创建生成信号量()  # 按 env 重新创建（模块加载时已建过一次默认值）

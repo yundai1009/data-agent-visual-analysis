@@ -23,13 +23,13 @@ if PROJECT_ROOT not in sys.path:
 
 import pytest
 
-from 后端_核心.存储 import backend
+from 后端_核心.存储 import 存储后端 as backend
 
 
 def _能连mysql() -> bool:
     """复用既有 skip 判定：密码只从环境变量 MYSQL_TEST_PASSWORD 读（同 test_mysql_backend），
     未显式给凭据即跳过——默认回归不依赖本机 .env 的 MySQL 密码。"""
-    from config import settings
+    from 配置 import 设置 as settings
     password = os.getenv("MYSQL_TEST_PASSWORD", "")
     if not password:
         return False
@@ -55,7 +55,7 @@ _需真实库 = pytest.mark.skipif(not _能连mysql(), reason="无 MySQL 实例�
 
 
 def test_当前后端_monkeypatch切换(monkeypatch):
-    from config import settings
+    from 配置 import 设置 as settings
     monkeypatch.setattr(settings.EnvConfig, "DB_BACKEND", "mysql", raising=False)
     assert backend.当前后端() == "mysql"
     monkeypatch.setattr(settings.EnvConfig, "DB_BACKEND", "sqlite", raising=False)
@@ -67,7 +67,7 @@ def test_当前后端_monkeypatch切换(monkeypatch):
 
 def test_统一入口_sqlite连接_行风格(monkeypatch, tmp_path):
     """sqlite 分支：默认路径下拿到 sqlite3 连接，row 支持列名与下标访问。"""
-    from config import settings
+    from 配置 import 设置 as settings
     monkeypatch.setattr(settings.EnvConfig, "DB_BACKEND", "sqlite", raising=False)
     monkeypatch.setenv("DAA_SQLITE_PATH", str(tmp_path / "u.db"))
     monkeypatch.setattr(settings.EnvConfig, "SQLITE_PATH", str(tmp_path / "u.db"), raising=False)
@@ -87,7 +87,7 @@ def test_统一入口_mysql连接_行风格(monkeypatch):
 
     这是接线最大坑：pymysql 默认返回 tuple，``row["列名"]`` 直接崩。
     """
-    from config import settings
+    from 配置 import 设置 as settings
     monkeypatch.setattr(settings.EnvConfig, "DB_BACKEND", "mysql", raising=False)
 
     from 后端_核心.存储.连接 import _get_conn
@@ -113,14 +113,14 @@ def test_统一入口_mysql连接_行风格(monkeypatch):
 
 def test_初始化数据库_分发sqlite(monkeypatch, tmp_path):
     """sqlite 分发：建出 datasets/users 表。"""
-    from config import settings
+    from 配置 import 设置 as settings
     monkeypatch.setattr(settings.EnvConfig, "DB_BACKEND", "sqlite", raising=False)
     monkeypatch.setenv("DAA_SQLITE_PATH", str(tmp_path / "init.db"))
     monkeypatch.setattr(settings.EnvConfig, "SQLITE_PATH", str(tmp_path / "init.db"), raising=False)
 
     from 后端_核心.存储.连接 import 初始化数据库
     初始化数据库()
-    from 后端_核心.存储.sqlite_repo import _resolve_db_path
+    from 后端_核心.存储.SQLite仓储 import _resolve_db_path
     import sqlite3
     conn = sqlite3.connect(str(_resolve_db_path()))
     tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
@@ -131,13 +131,13 @@ def test_初始化数据库_分发sqlite(monkeypatch, tmp_path):
 @_需真实库
 def test_初始化数据库_分发mysql_唯一索引与列宽(monkeypatch):
     """mysql 分发：users 有 UNIQUE(username/email)，favorites 列宽 255，datasets/reports 有 user_id 索引。"""
-    from config import settings
+    from 配置 import 设置 as settings
     monkeypatch.setattr(settings.EnvConfig, "DB_BACKEND", "mysql", raising=False)
 
     from 后端_核心.存储.连接 import 初始化数据库
     初始化数据库()
 
-    from 后端_核心.存储 import mysql_backend
+    from 后端_核心.存储 import MySQL后端 as mysql_backend
     with mysql_backend.get_conn() as conn:
         with conn.cursor() as cur:
             # users 唯一索引
@@ -170,7 +170,7 @@ def test_初始化数据库_分发mysql_唯一索引与列宽(monkeypatch):
 @_需真实库
 def test_mysql分支_时区读写不偏移(monkeypatch):
     """写入 ``2026-10-06T07:07:00+00:00`` 读回必须是 07:07（不是 +8h 的 15:07）。"""
-    from config import settings
+    from 配置 import 设置 as settings
     monkeypatch.setattr(settings.EnvConfig, "DB_BACKEND", "mysql", raising=False)
 
     from 后端_核心.存储.连接 import _get_conn
@@ -192,7 +192,7 @@ def test_mysql分支_时区读写不偏移(monkeypatch):
 @_需真实库
 def test_mysql分支_用户名大小写敏感(monkeypatch):
     """username/email 列应为 utf8mb4_bin（大小写敏感）——对齐 SQLite \b'Alice'/'alice' 互斥互等。"""
-    from config import settings
+    from 配置 import 设置 as settings
     monkeypatch.setattr(settings.EnvConfig, "DB_BACKEND", "mysql", raising=False)
 
     from 后端_核心.存储.连接 import _get_conn
@@ -214,7 +214,7 @@ def test_mysql分支_用户名大小写敏感(monkeypatch):
 @_需真实库
 def test_mysql分支_大小写敏感行为(monkeypatch):
     """行为级：utf8mb4_bin 下 'Alice' 与 'alice' 是不同用户名（对齐 SQLite）。"""
-    from config import settings
+    from 配置 import 设置 as settings
     monkeypatch.setattr(settings.EnvConfig, "DB_BACKEND", "mysql", raising=False)
 
     from 后端_核心.存储.连接 import _get_conn

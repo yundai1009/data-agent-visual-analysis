@@ -41,11 +41,11 @@ _SENT_CODES: dict = {}
 def client(tmp_path_factory):
     tmp_dir = tmp_path_factory.mktemp("fix_eventloop")
     os.environ["DAA_SQLITE_PATH"] = str(tmp_dir / "test.db")
-    from config import settings
+    from 配置 import 设置 as settings
     settings.EnvConfig.SQLITE_PATH = str(tmp_dir / "test.db")
     settings.EnvConfig.AUTH_ENABLED = True
 
-    from services import email_service
+    from 服务 import 邮件服务 as email_service
 
     def _fake_send(email: str, code: str) -> bool:
         _SENT_CODES[email] = code
@@ -55,7 +55,7 @@ def client(tmp_path_factory):
     email_service.发送验证码邮件 = _fake_send
     try:
         from fastapi.testclient import TestClient
-        from api.main import app
+        from 接口.入口 import app
         with TestClient(app) as c:
             yield c
     finally:
@@ -84,7 +84,7 @@ def test_generate_report_是同步端点_不阻塞事件循环():
     事件循环），故用 inspect.iscoroutinefunction 把端点形态钉死为 sync：
     这是能确定断言该修复的测试（红：现在是 coroutine 函数 → 修复后绿）。
     """
-    from api.routes.reports import generate_report
+    from 接口.路由.报表 import generate_report
     assert inspect.iscoroutinefunction(generate_report) is False, (
         "generate_report 必须是普通 def（FastAPI 自动线程池），"
         "否则同步 LLM/画像调用会阻塞整个事件循环"
@@ -98,7 +98,7 @@ def test_信号量并发配额_占满后仍503(client):
     占满名额数不再固定——测试显式把信号量替换为 BoundedSemaphore(4)，
     验证「并发上限存在、占满仍 503」语义不因上限值上调而破坏。
     """
-    from api.routes import reports as _routes
+    from 接口.路由 import 报表 as _routes
     token = _注册(client, "sem5fix")
     _原信号量 = _routes._STREAM_SEMAPHORE
     _routes._STREAM_SEMAPHORE = threading.BoundedSemaphore(4)

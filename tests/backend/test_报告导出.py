@@ -37,15 +37,15 @@ _SENT_CODES: dict = {}
 def client(tmp_path_factory):
     tmp_dir = tmp_path_factory.mktemp("report_export_test")
     os.environ["DAA_SQLITE_PATH"] = str(tmp_dir / "test.db")
-    from config import settings
+    from 配置 import 设置 as settings
     settings.EnvConfig.SQLITE_PATH = str(tmp_dir / "test.db")
     settings.EnvConfig.AUTH_ENABLED = True
     # 仓储在模块 import 时已按旧路径建表；改路径后须显式重跑（幂等），
     # 否则本模块的临时库是空库（no such table: datasets）
-    from 后端_核心.存储.sqlite_repo import 初始化数据库
+    from 后端_核心.存储.SQLite仓储 import 初始化数据库
     初始化数据库()
 
-    from services import email_service
+    from 服务 import 邮件服务 as email_service
 
     def _fake_send(email: str, code: str) -> bool:
         _SENT_CODES[email] = code
@@ -55,7 +55,7 @@ def client(tmp_path_factory):
     email_service.发送验证码邮件 = _fake_send
     try:
         from fastapi.testclient import TestClient
-        from api.main import app
+        from 接口.入口 import app
         with TestClient(app) as c:
             yield c
     finally:
@@ -99,7 +99,7 @@ def _make_report(client, token) -> str:
 
 class Test构建PDF报告:
     def test_无图版生成合法PDF(self):
-        from api.routes.reports import _构建PDF报告
+        from 接口.路由.报表 import _构建PDF报告
         report = {
             "图表类型": "柱状图", "意图来源": "规则",
             "图表配置": {"筛选说明": ["地区 等于 华东"], "TopN": 1},
@@ -120,19 +120,19 @@ class Test构建PDF报告:
         assert len(data) > len(data_plain)
 
     def test_带图版生成合法PDF(self):
-        from api.routes.reports import _构建PDF报告
+        from 接口.路由.报表 import _构建PDF报告
         report = {"图表类型": "柱状图", "图表配置": {}, "报表数据": []}
         buf = _构建PDF报告(report, "带图报表", chart_png=f"data:image/png;base64,{_1PX_PNG}")
         assert buf.getvalue().startswith(b"%PDF")
 
     def test_坏图降级不阻断(self):
-        from api.routes.reports import _构建PDF报告
+        from 接口.路由.报表 import _构建PDF报告
         report = {"图表类型": "柱状图", "图表配置": {}, "报表数据": []}
         buf = _构建PDF报告(report, "坏图报表", chart_png=f"data:image/png;base64,{_BAD_PNG}")
         assert buf.getvalue().startswith(b"%PDF")
 
     def test_trace摘要截断(self):
-        from api.routes.reports import _构建PDF报告
+        from 接口.路由.报表 import _构建PDF报告
         trace = [{"步骤": f"步骤{i}", "说明": "x" * 500, "状态": "成功"} for i in range(50)]
         report = {"图表类型": "柱状图", "图表配置": {}, "报表数据": [], "Agent Trace": trace}
         buf = _构建PDF报告(report, "长Trace")

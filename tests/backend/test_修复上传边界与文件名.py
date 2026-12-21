@@ -47,11 +47,11 @@ _SENT_CODES: dict = {}
 def client(tmp_path_factory):
     tmp_dir = tmp_path_factory.mktemp("fix_upload")
     os.environ["DAA_SQLITE_PATH"] = str(tmp_dir / "test.db")
-    from config import settings
+    from 配置 import 设置 as settings
     settings.EnvConfig.SQLITE_PATH = str(tmp_dir / "test.db")
     settings.EnvConfig.AUTH_ENABLED = True
 
-    from services import email_service
+    from 服务 import 邮件服务 as email_service
 
     def _fake_send(email: str, code: str) -> bool:
         _SENT_CODES[email] = code
@@ -61,7 +61,7 @@ def client(tmp_path_factory):
     email_service.发送验证码邮件 = _fake_send
     try:
         from fastapi.testclient import TestClient
-        from api.main import app
+        from 接口.入口 import app
         with TestClient(app) as c:
             yield c
     finally:
@@ -124,21 +124,21 @@ async def _穿透(request):
 
 class Test中间件余量:
     def test_上限为50MB加1MB余量(self):
-        from api.middleware import MAX_BODY_BYTES
+        from 接口.中间件 import MAX_BODY_BYTES
         # 红：现为 50MB（multipart boundary 头开销导致恰好 50MB 文件被误杀）
         assert MAX_BODY_BYTES == 51 * 1024 * 1024, (
             "中间件上限应 = 50MB+1MB 余量：总量防 DoS，单文件 50MB 业务限制交接口层"
         )
 
     def test_总长超51MB_中间件413(self):
-        from api.middleware import RequestBodyLimitMiddleware
+        from 接口.中间件 import RequestBodyLimitMiddleware
         mw = RequestBodyLimitMiddleware(_穿透)
         resp = asyncio.run(mw.dispatch(_构造请求(51 * 1024 * 1024 + 1), _穿透))
         assert resp.status_code == 413
         assert "请求体过大" in resp.body.decode()
 
     def test_总长50MB_可穿透到接口层(self):
-        from api.middleware import RequestBodyLimitMiddleware
+        from 接口.中间件 import RequestBodyLimitMiddleware
         mw = RequestBodyLimitMiddleware(_穿透)
         resp = asyncio.run(mw.dispatch(_构造请求(50 * 1024 * 1024), _穿透))
         assert resp.status_code == 200
@@ -148,7 +148,7 @@ class Test接口层分支可达:
     def test_小限额_业务413文案可达(self, client, monkeypatch):
         """monkeypatch 把业务限额调小 → 请求穿透中间件到达接口层，命中业务 413。"""
         token = _注册(client, "bnd1")
-        monkeypatch.setattr("api.routes.datasets._MAX_UPLOAD_BYTES", 2048)
+        monkeypatch.setattr("接口.路由.数据集._MAX_UPLOAD_BYTES", 2048)
         r = _上传(client, token, "big.csv", b"0" * 4096)
         assert r.status_code == 400, r.text  # 单文件失败经批量包装返回 400
         assert "文件超过 50MB 限制" in r.text, r.text  # 业务文案（接口层）

@@ -28,11 +28,11 @@ _SENT_CODES: dict = {}
 def client(tmp_path_factory):
     tmp_dir = tmp_path_factory.mktemp("usage53")
     os.environ["DAA_SQLITE_PATH"] = str(tmp_dir / "test.db")
-    from config import settings
+    from 配置 import 设置 as settings
     settings.EnvConfig.SQLITE_PATH = str(tmp_dir / "test.db")
     settings.EnvConfig.AUTH_ENABLED = True
 
-    from services import email_service
+    from 服务 import 邮件服务 as email_service
 
     def _fake_send(email: str, code: str) -> bool:
         _SENT_CODES[email] = code
@@ -42,7 +42,7 @@ def client(tmp_path_factory):
     email_service.发送验证码邮件 = _fake_send
     try:
         from fastapi.testclient import TestClient
-        from api.main import app
+        from 接口.入口 import app
         with TestClient(app) as c:
             yield c
     finally:
@@ -82,7 +82,7 @@ def test_新用户用量为0且字段齐全(client):
 
 
 def test_用量只统计本人_他人记录不串(client):
-    from repositories import usage_repo
+    from 仓储 import 用量仓储 as usage_repo
     tok_a, uid_a = _reg(client, "usage53b")
     tok_b, _ = _reg(client, "usage53c")
     # 直接给 A 写两条用量（避免真实调用 LLM）
@@ -99,8 +99,8 @@ def test_用量只统计本人_他人记录不串(client):
 
 
 def test_剩余次数等于上限减今日次数_上限0时为null(client, monkeypatch):
-    from config import settings
-    from repositories import usage_repo
+    from 配置 import 设置 as settings
+    from 仓储 import 用量仓储 as usage_repo
     tok, uid = _reg(client, "usage53d")
     monkeypatch.setattr(settings.EnvConfig, "LLM_DAILY_REQUEST_QUOTA", 200)
     usage_repo.记录用量(uid, "deepseek", "deepseek-chat", 10, 10)

@@ -14,10 +14,10 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-import config.settings as settings_mod  # noqa: E402
-from repositories import usage_repo  # noqa: E402
-from services import llm_quota  # noqa: E402
-from services.llm_quota import QuotaExceeded, 检查LLM配额  # noqa: E402
+import 配置.设置 as settings_mod  # noqa: E402
+from 仓储 import 用量仓储 as usage_repo  # noqa: E402
+from 服务 import LLM配额 as llm_quota  # noqa: E402
+from 服务.LLM配额 import QuotaExceeded, 检查LLM配额  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
@@ -28,18 +28,18 @@ def 固定配额配置():
 
 
 def test_未超限_返回当前用量(monkeypatch):
-    monkeypatch.setattr("repositories.usage_repo.用户今日用量", lambda uid: {"记录数": 1, "总token": 5000})
+    monkeypatch.setattr("仓储.用量仓储.用户今日用量", lambda uid: {"记录数": 1, "总token": 5000})
     assert 检查LLM配额("u1") == {"记录数": 1, "总token": 5000}
 
 
 def test_超token上限_抛QuotaExceeded(monkeypatch):
-    monkeypatch.setattr("repositories.usage_repo.用户今日用量", lambda uid: {"记录数": 1, "总token": 1000000})
+    monkeypatch.setattr("仓储.用量仓储.用户今日用量", lambda uid: {"记录数": 1, "总token": 1000000})
     with pytest.raises(QuotaExceeded, match="用量上限"):
         检查LLM配额("u1")
 
 
 def test_超次数上限_抛QuotaExceeded(monkeypatch):
-    monkeypatch.setattr("repositories.usage_repo.用户今日用量", lambda uid: {"记录数": 200, "总token": 100})
+    monkeypatch.setattr("仓储.用量仓储.用户今日用量", lambda uid: {"记录数": 200, "总token": 100})
     with pytest.raises(QuotaExceeded, match="次数上限"):
         检查LLM配额("u1")
 
@@ -47,7 +47,7 @@ def test_超次数上限_抛QuotaExceeded(monkeypatch):
 def test_配额0_视为不限(monkeypatch):
     with mock.patch.object(settings_mod.EnvConfig, "LLM_DAILY_TOKEN_QUOTA", "0"), \
          mock.patch.object(settings_mod.EnvConfig, "LLM_DAILY_REQUEST_QUOTA", "0"):
-        monkeypatch.setattr("repositories.usage_repo.用户今日用量", lambda uid: {"记录数": 999, "总token": 10 ** 9})
+        monkeypatch.setattr("仓储.用量仓储.用户今日用量", lambda uid: {"记录数": 999, "总token": 10 ** 9})
         检查LLM配额("u1")  # 不抛
 
 

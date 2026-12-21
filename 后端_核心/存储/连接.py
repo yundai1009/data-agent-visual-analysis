@@ -22,14 +22,14 @@ from __future__ import annotations
 from contextlib import contextmanager
 from typing import Iterator
 
-from 后端_核心.存储.backend import 当前后端
+from 后端_核心.存储.存储后端 import 当前后端
 
 
 @contextmanager
 def _get_conn() -> Iterator:
     """统一连接入口：按 DB_BACKEND 分发，行风格对齐 sqlite3.Row。"""
     if 当前后端() == "mysql":
-        from 后端_核心.存储 import mysql_backend
+        from 后端_核心.存储 import MySQL后端 as mysql_backend
         with mysql_backend.get_conn() as 内连接:
             # 连接级时区归一化：repo 写的是带 +00:00 的 ISO 串，若不固定会话时区，
             # MySQL 按 SYSTEM（本机 +08）二次换算，读回会静默 +8h。
@@ -37,7 +37,7 @@ def _get_conn() -> Iterator:
                 cur.execute("SET time_zone = '+00:00'")
             yield mysql_backend._MySQL连接包装(内连接)
     else:
-        from 后端_核心.存储 import sqlite_backend
+        from 后端_核心.存储 import SQLite后端 as sqlite_backend
         with sqlite_backend.get_conn() as conn:
             yield conn
 
@@ -45,8 +45,8 @@ def _get_conn() -> Iterator:
 def 初始化数据库() -> None:
     """按后端初始化全部业务表（幂等，重复调用安全）。"""
     if 当前后端() == "mysql":
-        from 后端_核心.存储 import mysql_repo
+        from 后端_核心.存储 import MySQL仓储 as mysql_repo
         mysql_repo.初始化数据库()
     else:
-        from 后端_核心.存储.sqlite_repo import 初始化数据库 as _sqlite_初始化
+        from 后端_核心.存储.SQLite仓储 import 初始化数据库 as _sqlite_初始化
         _sqlite_初始化()

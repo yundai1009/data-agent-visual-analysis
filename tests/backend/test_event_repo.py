@@ -28,8 +28,8 @@ PROJECT_ROOT = str(Path(__file__).resolve().parent.parent)
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from 后端_核心.存储.sqlite_repo import _resolve_db_path
-import repositories.event_repo as event_repo
+from 后端_核心.存储.SQLite仓储 import _resolve_db_path
+import 仓储.事件仓储 as event_repo
 
 
 # ============================================================================
@@ -42,7 +42,7 @@ def _tmp_db(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     fake_db = str(tmp_path / "test_events.db")
     # 阶段 54：连接解析已搬入 sqlite_backend，补丁目标随之迁移
     # （sqlite_repo._resolve_db_path 现为别名，打补丁不影响 get_conn 的解析）
-    monkeypatch.setattr("后端_核心.存储.sqlite_backend.解析db路径", lambda: Path(fake_db))
+    monkeypatch.setattr("后端_核心.存储.SQLite后端.解析db路径", lambda: Path(fake_db))
     event_repo.初始化事件表()
     yield
     Path(fake_db).unlink(missing_ok=True)
@@ -66,7 +66,7 @@ def test_记录注册事件():
     event_repo.记录注册事件(
         "u_0000000000000001", channel="应用商店", device_type="苹果", city_tier="1",
     )
-    from 后端_核心.存储.sqlite_repo import _get_conn
+    from 后端_核心.存储.SQLite仓储 import _get_conn
     with _get_conn() as conn:
         rows = conn.execute("SELECT * FROM event_register").fetchall()
     assert len(rows) == 1
@@ -81,7 +81,7 @@ def test_记录注册事件():
 
 def test_记录生成事件():
     event_repo.记录生成事件("u_0000000000000002", image_count=1, analysis_type="折线图")
-    from 后端_核心.存储.sqlite_repo import _get_conn
+    from 后端_核心.存储.SQLite仓储 import _get_conn
     with _get_conn() as conn:
         rows = conn.execute("SELECT * FROM event_gen").fetchall()
     assert len(rows) == 1
@@ -94,7 +94,7 @@ def test_记录生成事件():
 
 def test_记录拦截事件():
     event_repo.记录拦截事件("u_0000000000000003", action_after="重试", shown_price=29.9)
-    from 后端_核心.存储.sqlite_repo import _get_conn
+    from 后端_核心.存储.SQLite仓储 import _get_conn
     with _get_conn() as conn:
         rows = conn.execute("SELECT * FROM event_paywall").fetchall()
     assert len(rows) == 1
@@ -109,7 +109,7 @@ def test_记录拦截事件():
 def test_记录支付事件幂等():
     event_repo.记录支付事件("o_001", "u_0000000000000004", "月卡", 29.9)
     event_repo.记录支付事件("o_001", "u_0000000000000004", "月卡", 29.9)  # 重复
-    from 后端_核心.存储.sqlite_repo import _get_conn
+    from 后端_核心.存储.SQLite仓储 import _get_conn
     with _get_conn() as conn:
         rows = conn.execute("SELECT * FROM event_payment").fetchall()
     assert len(rows) == 1  # 幂等：重复 order_id 不插入

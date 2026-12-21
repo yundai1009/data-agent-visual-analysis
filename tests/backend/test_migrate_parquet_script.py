@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""阶段 54 · migrate_datasets_to_parquet 脚本：per-row 失败降级与宽松兜底测试。
+"""阶段 54 · 数据集迁移Parquet 脚本：per-row 失败降级与宽松兜底测试。
 
 背景：真实生产库 145 条数据里有 2 条（未删除清洗数据.xlsx）的 df_json 含
 object 列（82 个数字 + 2 个全角逗号字符串 '2，4'），pyarrow 严格类型检查
@@ -22,7 +22,7 @@ if PROJECT_ROOT not in sys.path:
 import pandas as pd
 import pytest
 
-import 后端_核心.存储.sqlite_repo as sr
+import 后端_核心.存储.SQLite仓储 as sr
 
 
 @pytest.fixture
@@ -34,7 +34,7 @@ def 临时库(tmp_path, monkeypatch):
     """
     路径 = tmp_path / "mig.db"
     monkeypatch.setenv("DAA_SQLITE_PATH", str(路径))
-    from config import settings
+    from 配置 import 设置 as settings
     monkeypatch.setattr(settings.EnvConfig, "SQLITE_PATH", str(路径), raising=False)
     monkeypatch.setattr(sr, "_PARQUET_DIR", tmp_path / "pq")
     sr.初始化数据库()
@@ -64,7 +64,7 @@ def 临时库(tmp_path, monkeypatch):
 
 def test_混合object列_宽松兜底可迁移(临时库, tmp_path):
     """dirty1 应通过 astype(str) 兜底成功迁移，全表成功，失败列表为空。"""
-    from scripts import migrate_datasets_to_parquet as m
+    from 脚本 import 数据集迁移Parquet as m
     结果 = m.迁移()
     assert 结果["迁移"] == 2, 结果
     assert 结果["失败"] == [], f"应有 0 失败，实得 {结果['失败']}"
@@ -83,7 +83,7 @@ def test_混合object列_宽松兜底可迁移(临时库, tmp_path):
 
 def test_单行失败不中止整表_记录失败清单(临时库, tmp_path, monkeypatch):
     """人为让 dirty1 连兜底都失败：应记录失败并继续迁移 ok1，脚本正常结束。"""
-    from scripts import migrate_datasets_to_parquet as m
+    from 脚本 import 数据集迁移Parquet as m
 
     原始 = sr._df_from_json
 

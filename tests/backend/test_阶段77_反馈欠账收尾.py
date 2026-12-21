@@ -34,7 +34,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 def client(tmp_path, monkeypatch):
     """独立临时 SQLite + 关闭邮件真发（dry-run 路径）。"""
     monkeypatch.setenv("DAA_SQLITE_PATH", str(tmp_path / "t77.db"))
-    from config import settings
+    from 配置 import 设置 as settings
 
     monkeypatch.setattr(settings.EnvConfig, "SQLITE_PATH", str(tmp_path / "t77.db"))
     monkeypatch.setattr(settings.EnvConfig, "AUTH_ENABLED", True)
@@ -42,7 +42,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(settings.EnvConfig, "SMTP_HOST", "")
     monkeypatch.setattr(settings.EnvConfig, "SMTP_DRY_RUN", False)
 
-    from api.main import app
+    from 接口.入口 import app
 
     with TestClient(app) as c:
         yield c
@@ -61,7 +61,7 @@ class Test邮件未配置时如实告知:
     def test_send_code_真发时保持老契约不多字段(self, client, monkeypatch):
         """配了 SMTP 且真发成功时，响应体必须还是老的 `{"message": ...}`——
         前端与既有测试都按老契约写的，不能因为要修 dry-run 就把真发路径一起改了。"""
-        from services import email_service
+        from 服务 import 邮件服务 as email_service
 
         monkeypatch.setattr(email_service, "发送验证码邮件", lambda email, code: True)
         monkeypatch.setattr(email_service, "邮件服务可用", lambda: True)
@@ -72,8 +72,8 @@ class Test邮件未配置时如实告知:
     def test_邮件服务可用只看配置不看返回值(self):
         """真发与 dry-run 都返回 True——所以判断「用户会不会收到信」只能看配置。
         这条锁住 `邮件服务可用()` 的语义，防止后人把它改成读 `发送验证码邮件` 的返回值。"""
-        from config import settings
-        from services import email_service
+        from 配置 import 设置 as settings
+        from 服务 import 邮件服务 as email_service
 
         老_host = settings.EnvConfig.SMTP_HOST
         老_dry = settings.EnvConfig.SMTP_DRY_RUN

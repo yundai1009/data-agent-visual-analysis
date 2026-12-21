@@ -15,7 +15,7 @@ import hashlib
 
 import pytest
 
-from services import crypto
+from 服务 import 加解密 as crypto
 
 
 def _派生(secret: str) -> str:

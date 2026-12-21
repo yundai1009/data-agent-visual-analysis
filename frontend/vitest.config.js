@@ -2,7 +2,7 @@
 // 【文件定位】前端单元/组件测试的 vitest 配置（与 vite.config.js 分开：构建配置
 //            不该掺测试插件，且 vitest 自己的 defineConfig 才有 test 字段类型）。
 // 【做了什么】只做三件事：jsdom 环境、globals（省掉每个文件 import describe/it/expect）、
-//            加载 src/test/setup.js 注册 jest-dom 匹配器（toBeInTheDocument 等）。
+//            加载 src/测试/测试配置.js 注册 jest-dom 匹配器（toBeInTheDocument 等）。
 // 【为什么这么做】
 //   - 测试**不引入** vite.config.js 里的开发代理/构建插件：测试里发请求应当被
 //     mock（各测试文件自行 vi.mock('../api')），而不是真的打到 127.0.0.1:8000，
@@ -24,7 +24,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     globals: true,
-    setupFiles: ['./src/test/setup.js'],
+    setupFiles: ['./src/测试/测试配置.js'],
     include: ['src/**/*.test.{js,jsx,ts,tsx}'],
   },
 });

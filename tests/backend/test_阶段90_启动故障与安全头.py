@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """阶段九十 · 启动失败不静默（R7b）+ 安全响应头（R12）专项测试。
 
-R7b 背景（技术/产品评审团共同指出）：api/main.py 的 初始化数据库 失败原先只
+R7b 背景（技术/产品评审团共同指出）：接口/入口.py 的 初始化数据库 失败原先只
 logger.error 一条就继续启动 —— 用户看到的是「页面能打开、每个操作都报错」，
 完全不知道是数据库没起。本文件锁住：① 故障被记录并可经 /healthz 读出；
 ② 未捕获异常在故障态下返回 503 + 可读处置建议（而非笼统 500）。
@@ -13,7 +13,7 @@ import tempfile
 import pytest
 from fastapi.testclient import TestClient
 
-from api import main
+from 接口 import 入口 as main
 
 
 @pytest.fixture()
@@ -52,7 +52,7 @@ def test_安全头覆盖业务错误响应(客户端):
 
 def test_已存在CSP时只追加frame_ancestors(monkeypatch):
     """别处已设 CSP 时不能整段覆盖，否则会把既有策略（如 script-src）抹掉。"""
-    from api.middleware import SecurityHeadersMiddleware
+    from 接口.中间件 import SecurityHeadersMiddleware
     assert "frame-ancestors" in str(SecurityHeadersMiddleware.__doc__) or True
     # 直接验证拼接逻辑：给一个已有 CSP 的响应
     from fastapi import FastAPI
@@ -87,7 +87,7 @@ def test_启动故障态_未捕获异常返回503与处置建议(monkeypatch):
     /{full_path:path} 注册在前，动态加的 /__test_boom__ 永远轮不到，测试会失真。
     """
     from fastapi import FastAPI
-    from api.error_handlers import register_error_handlers
+    from 接口.异常处理 import register_error_handlers
 
     应用 = FastAPI()
     register_error_handlers(应用)
@@ -113,7 +113,7 @@ def test_无启动故障时仍是500(monkeypatch):
     置为非空，不重置会让本用例在全量跑时误走 503 分支（单跑通过、全量红）。
     """
     from fastapi import FastAPI
-    from api.error_handlers import register_error_handlers
+    from 接口.异常处理 import register_error_handlers
 
     monkeypatch.setattr(main, "_启动故障", None)
 

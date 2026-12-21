@@ -34,18 +34,18 @@
 13 个 repository 模块全部直接写原生 SQL 并 import 私有函数：
 
 ```python
-from 后端_核心.存储.sqlite_repo import _get_conn, _write_lock
+from 后端_核心.存储.SQLite仓储 import _get_conn, _write_lock
 with _get_conn() as conn:
     conn.execute("SELECT ... WHERE user_id = ? ORDER BY ... LIMIT ? OFFSET ?", (a, b))
 ```
 
-127 处引用虽收敛到 `后端_核心/存储/sqlite_repo.py` 一个文件，但 SQL 方言差异散落在各处。真换 MySQL 时必须逐条改：
+127 处引用虽收敛到 `后端_核心/存储/SQLite仓储.py` 一个文件，但 SQL 方言差异散落在各处。真换 MySQL 时必须逐条改：
 
 | 用法 | SQLite（现状） | MySQL | 位置 |
 |---|---|---|---|
 | 参数占位符 | `?` | `%s` | 全项目 127 处 SQL |
 | 自增主键 | `INTEGER PRIMARY KEY AUTOINCREMENT` | `INT AUTO_INCREMENT PRIMARY KEY` | audit/feedback/event/usage 等建表 |
-| 冲突忽略 | `INSERT OR IGNORE` | `INSERT IGNORE` | `repositories/event_repo.py:218`（支付幂等） |
+| 冲突忽略 | `INSERT OR IGNORE` | `INSERT IGNORE` | `仓储/事件仓储.py:218`（支付幂等） |
 | upsert | `ON CONFLICT(col) DO UPDATE` | `ON DUPLICATE KEY UPDATE` | `sqlite_repo.py:225` 等 |
 | 时间字段 | TEXT（ISO 字符串） | DATETIME | 全部业务表 |
 
@@ -83,7 +83,7 @@ with _get_conn() as conn:
 repositories/*_repo.py （13 个；业务 SQL 语义不变，改为统一入口）
         │
         ▼
-后端_核心/存储/backend.py     ← 抽象接口：连接、占位符转换、DDL、写锁
+后端_核心/存储/存储后端.py     ← 抽象接口：连接、占位符转换、DDL、写锁
    ├── sqlite_backend.py      ← 默认，行为与现状完全一致
    └── mysql_backend.py       ← pymysql + SQLAlchemy 连接池
         │
@@ -111,7 +111,7 @@ repositories/*_repo.py （13 个；业务 SQL 语义不变，改为统一入口�
 1. `datasets` 表新增 `data_path TEXT` 列（指向 parquet 文件）
 2. `保存数据集`：`df.to_parquet(data_path)`；`df_json` 列不再写入（保留列供旧数据回退读取）
 3. `读取数据集`：优先 `pd.read_parquet(data_path)`，无 `data_path` 时回退 `_df_from_json(df_json)`（旧数据兼容）
-4. 迁移脚本 `scripts/migrate_datasets_to_parquet.py`：把 145 行 df_json 一次性落成 parquet（幂等、可重跑、dry-run 模式）
+4. 迁移脚本 `脚本/数据集迁移Parquet.py`：把 145 行 df_json 一次性落成 parquet（幂等、可重跑、dry-run 模式）
 
 **为什么 parquet 而不是 CSV**
 
@@ -127,7 +127,7 @@ repositories/*_repo.py （13 个；业务 SQL 语义不变，改为统一入口�
 
 ### 第 2 步 · 方言抽象层
 
-**新增 `后端_核心/存储/backend.py`**
+**新增 `后端_核心/存储/存储后端.py`**
 
 - `db()` 上下文管理器：拿连接（SQLite 每次新建；MySQL 从池取）
 - `execute(conn, sql, params)`：占位符转换。repo 层统一写 `?`；`sqlite_backend` 原样传；`mysql_backend` 内部 `?` → `%s`，并断言 SQL 中无字面问号残留
@@ -148,15 +148,15 @@ repositories/*_repo.py （13 个；业务 SQL 语义不变，改为统一入口�
     mysql:8.0
   ```
 - `.env` 新增：`DB_BACKEND`（sqlite/mysql）、`MYSQL_HOST/PORT/USER/PASSWORD/DATABASE`
-- `config/settings.py` 的 `EnvConfig` 补对应字段
-- 迁移脚本 `scripts/migrate_sqlite_to_mysql.py`：读 SQLite 元信息 + parquet 文件 → 写 MySQL 表 + 复制文件；时间字段 TEXT ISO → DATETIME
+- `配置/设置.py` 的 `EnvConfig` 补对应字段
+- 迁移脚本 `脚本/迁移SQLite到MySQL.py`：读 SQLite 元信息 + parquet 文件 → 写 MySQL 表 + 复制文件；时间字段 TEXT ISO → DATETIME
 - 测试 `tests/backend/test_mysql_backend.py`：连 Docker 真实跑；无实例时 `skipif` 自动跳过（CI 不假红）
 
 **验收**：SQLite 模式全绿 + MySQL 模式同套测试绿；切换只改 `.env` 一个开关，SQLite 可随时切回
 
 ### 第 4 步 · 上线运维基线
 
-- **备份**：`scripts/backup_db.py` 扩展——SQLite 复制文件（已有）；MySQL 用 `mysqldump`，加定时与保留策略
+- **备份**：`脚本/备份数据库.py` 扩展——SQLite 复制文件（已有）；MySQL 用 `mysqldump`，加定时与保留策略
 - **worker 约束**：SQLite 模式启动脚本固定 `--workers 1`（进程内写锁，多 worker 会撞锁）；MySQL 模式可多 worker
 - **健康检查**：补充 `/healthz` 返回后端类型与数据库连通状态
 

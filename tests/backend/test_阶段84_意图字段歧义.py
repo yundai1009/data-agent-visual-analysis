@@ -17,7 +17,7 @@ PROJECT_ROOT = str(Path(__file__).resolve().parent.parent)
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from 后端_核心.field_selector import _匹配意图字段, _受控语句配置  # noqa: E402
+from 后端_核心.规则意图 import _匹配意图字段, _受控语句配置  # noqa: E402
 
 
 def _画像(字段列表, 分类字段):

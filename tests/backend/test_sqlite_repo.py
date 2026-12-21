@@ -31,7 +31,7 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from 后端_核心.存储 import sqlite_repo
+from 后端_核心.存储 import SQLite仓储 as sqlite_repo
 
 
 # ============================================================================
@@ -44,7 +44,7 @@ def 临时db(tmp_path, monkeypatch):
     db_path = tmp_path / "test.db"
     monkeypatch.setenv("DAA_SQLITE_PATH", str(db_path))
     # settings.py 在 import 时已读环境变量，需手动刷新 EnvConfig.SQLITE_PATH
-    from config import settings
+    from 配置 import 设置 as settings
     monkeypatch.setattr(settings.EnvConfig, "SQLITE_PATH", str(db_path), raising=False)
     # 阶段 54 Fix 5：把 _PARQUET_DIR 一并隔离到临时目录——否则既有测试（未单独打
     # _PARQUET_DIR 补丁）保存数据集时会把 parquet 写进项目 data/parquet/ 造成残留。
@@ -285,7 +285,7 @@ def test_upsert相同ID覆盖(临时db):
 # ============================================================================
 
 def test_保存数据集_写parquet文件而非df_json(临时db, 样本df, 样本画像, monkeypatch, tmp_path):
-    import 后端_核心.存储.sqlite_repo as sr
+    import 后端_核心.存储.SQLite仓储 as sr
     隔离目录 = tmp_path / "parquet_out"
     monkeypatch.setattr(sr, "_PARQUET_DIR", 隔离目录)
 
@@ -305,7 +305,7 @@ def test_保存数据集_写parquet文件而非df_json(临时db, 样本df, 样�
 
 
 def test_parquet_保留dtype_日期列不被读成字符串(临时db, 样本df, 样本画像, monkeypatch, tmp_path):
-    import 后端_核心.存储.sqlite_repo as sr
+    import 后端_核心.存储.SQLite仓储 as sr
     monkeypatch.setattr(sr, "_PARQUET_DIR", tmp_path / "pq")
     sr.保存数据集(user_id="u", dataset_id="pq2", 文件名="t.csv", 存储路径="/tmp/t.csv",
                  df=样本df, 画像=样本画像)
@@ -315,7 +315,7 @@ def test_parquet_保留dtype_日期列不被读成字符串(临时db, 样本df, 
 
 
 def test_读取数据集_优先parquet_回退df_json(临时db, 样本df, 样本画像, monkeypatch, tmp_path):
-    import 后端_核心.存储.sqlite_repo as sr
+    import 后端_核心.存储.SQLite仓储 as sr
     monkeypatch.setattr(sr, "_PARQUET_DIR", tmp_path / "pq")
     sr.保存数据集(user_id="u", dataset_id="pq3", 文件名="t.csv", 存储路径="/tmp/t.csv",
                  df=样本df, 画像=样本画像)
@@ -338,7 +338,7 @@ def test_读取数据集_优先parquet_回退df_json(临时db, 样本df, 样本�
 
 
 def test_删除数据集_同时清理parquet文件(临时db, 样本df, 样本画像, monkeypatch, tmp_path):
-    import 后端_核心.存储.sqlite_repo as sr
+    import 后端_核心.存储.SQLite仓储 as sr
     monkeypatch.setattr(sr, "_PARQUET_DIR", tmp_path / "pq")
     sr.保存数据集(user_id="u", dataset_id="pq4", 文件名="t.csv", 存储路径="",
                  df=样本df, 画像=样本画像)
@@ -357,7 +357,7 @@ def test_临时db_fixture_隔离parquet目录(临时db):
 
     要求：把 _PARQUET_DIR 补丁下沉到 临时db fixture，一处修复全部测试。
     """
-    import 后端_核心.存储.sqlite_repo as sr
+    import 后端_核心.存储.SQLite仓储 as sr
     assert str(sr._PARQUET_DIR).startswith(str(临时db.parent)), (
         f"_PARQUET_DIR 应被 临时db fixture 隔离到临时目录，实际指向 {sr._PARQUET_DIR}"
     )
@@ -365,7 +365,7 @@ def test_临时db_fixture_隔离parquet目录(临时db):
 
 def test_读取数据集_parquet缺失且df_json空_返回None(临时db, monkeypatch, tmp_path):
     """Fix 1：data_path 指向不存在文件且 df_json 为空 → 返回 None，不抛异常（接口 500）。"""
-    import 后端_核心.存储.sqlite_repo as sr
+    import 后端_核心.存储.SQLite仓储 as sr
     missing = tmp_path / "不存在.parquet"
     with sr._get_conn() as conn:
         conn.execute(
@@ -381,7 +381,7 @@ def test_读取数据集_parquet缺失且df_json空_返回None(临时db, monkeyp
 
 def test_读取数据集_parquet损坏_回退df_json(临时db, 样本df, monkeypatch, tmp_path):
     """Fix 1：parquet 文件存在但损坏（解析异常）→ 回退读 df_json，数据仍可读。"""
-    import 后端_核心.存储.sqlite_repo as sr
+    import 后端_核心.存储.SQLite仓储 as sr
     pq = tmp_path / "坏.parquet"
     pq.write_bytes(b"not a parquet file")
     with sr._get_conn() as conn:
@@ -399,7 +399,7 @@ def test_读取数据集_parquet损坏_回退df_json(临时db, 样本df, monkeyp
 
 def test_保存数据集_先写临时文件再原子替换(临时db, 样本df, 样本画像, monkeypatch):
     """Fix 2：保存 parquet 应写临时文件后 os.replace 原子替换，不直接写目标文件。"""
-    import 后端_核心.存储.sqlite_repo as sr
+    import 后端_核心.存储.SQLite仓储 as sr
     import pandas as pd
     观测: List[Path] = []
     real_to_parquet = pd.DataFrame.to_parquet
@@ -421,7 +421,7 @@ def test_保存数据集_先写临时文件再原子替换(临时db, 样本df, �
 
 def test_parquet路径_非法dataset_id_抛ValueError(临时db):
     """Fix 3：_parquet路径 拼路径前必须净化 dataset_id，防路径穿越/任意文件删除。"""
-    import 后端_核心.存储.sqlite_repo as sr
+    import 后端_核心.存储.SQLite仓储 as sr
     for 坏id in ("../evil", "..", ".", "a/b", "a\\b", "a b", "x.y"):
         with pytest.raises(ValueError):
             sr._parquet路径(坏id)
@@ -432,7 +432,7 @@ def test_parquet路径_非法dataset_id_抛ValueError(临时db):
 
 def test_保存数据集_重复列名_降级存df_json(临时db, monkeypatch, tmp_path):
     """Fix 4：pyarrow 不可序列化（重复列名）时保存不硬失败，降级走 df_json 且可读。"""
-    import 后端_核心.存储.sqlite_repo as sr
+    import 后端_核心.存储.SQLite仓储 as sr
     df = pd.DataFrame([[1, 2], [3, 4]], columns=["a", "a"])  # 重复列名，to_parquet 必抛
     画像 = {"行数": 2, "列数": 2, "字段列表": ["a", "a"]}
     sr.保存数据集(user_id="u", dataset_id="dup1", 文件名="dup.csv", 存储路径="",
@@ -447,8 +447,8 @@ def test_保存数据集_重复列名_降级存df_json(临时db, monkeypatch, tm
 
 def test_迁移脚本_dry_run_clear_df_json_只报告不清空(临时db, 样本df, monkeypatch, tmp_path, capsys):
     """Fix 6：--dry-run --clear-df-json 应提示将清空多少行，且不真正清空。"""
-    import 后端_核心.存储.sqlite_repo as sr
-    import scripts.migrate_datasets_to_parquet as mig
+    import 后端_核心.存储.SQLite仓储 as sr
+    import 脚本.数据集迁移Parquet as mig
     monkeypatch.setattr(sr, "_PARQUET_DIR", tmp_path / "pq")
     with sr._get_conn() as conn:
         conn.execute(
@@ -458,7 +458,7 @@ def test_迁移脚本_dry_run_clear_df_json_只报告不清空(临时db, 样本d
             ("mig1", "u", "m.csv", "/tmp/m.csv", 4, 4,
              sr._df_to_json(样本df), "{}", "2026-01-01", "2026-01-01", None),
         )
-    monkeypatch.setattr(sys, "argv", ["migrate_datasets_to_parquet.py", "--dry-run", "--clear-df-json"])
+    monkeypatch.setattr(sys, "argv", ["数据集迁移Parquet.py", "--dry-run", "--clear-df-json"])
     assert mig.main() == 0
     out = capsys.readouterr().out
     assert "将清空" in out, f"dry-run 应提示将清空的行数：{out}"
@@ -470,8 +470,8 @@ def test_迁移脚本_dry_run_clear_df_json_只报告不清空(临时db, 样本d
 
 def test_迁移脚本_clear_df_json_全部成功后清空(临时db, 样本df, monkeypatch, tmp_path, capsys):
     """Fix 6：迁移全部成功后 --clear-df-json 把 df_json 置空（释放库空间）。"""
-    import 后端_核心.存储.sqlite_repo as sr
-    import scripts.migrate_datasets_to_parquet as mig
+    import 后端_核心.存储.SQLite仓储 as sr
+    import 脚本.数据集迁移Parquet as mig
     monkeypatch.setattr(sr, "_PARQUET_DIR", tmp_path / "pq")
     with sr._get_conn() as conn:
         conn.execute(
@@ -481,7 +481,7 @@ def test_迁移脚本_clear_df_json_全部成功后清空(临时db, 样本df, mo
             ("mig1", "u", "m.csv", "/tmp/m.csv", 4, 4,
              sr._df_to_json(样本df), "{}", "2026-01-01", "2026-01-01", None),
         )
-    monkeypatch.setattr(sys, "argv", ["migrate_datasets_to_parquet.py", "--clear-df-json"])
+    monkeypatch.setattr(sys, "argv", ["数据集迁移Parquet.py", "--clear-df-json"])
     assert mig.main() == 0
     capsys.readouterr()
     with sr._get_conn() as conn:

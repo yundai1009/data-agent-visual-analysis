@@ -7,14 +7,14 @@ AUTH_ENABLED=false（演示模式）下后端返回 demo 虚拟用户（不在 u
 import pytest
 from fastapi import HTTPException
 
-from api.routes.auth import (
+from 接口.路由.认证 import (
     _演示模式拦截账号操作,
     change_password,
     change_username,
     delete_account,
     export_user_data,
 )
-from config.settings import EnvConfig
+from 配置.设置 import EnvConfig
 
 _DEMO_USER = {"user_id": "demo", "username": "demo", "role": "analyst", "roles": ["analyst"]}
 

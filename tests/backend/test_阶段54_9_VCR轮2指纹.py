@@ -46,8 +46,8 @@ _CSV = ("月份,地区,销售额,订单数\n"
 
 
 def _记忆桩():
-    from 后端_核心.agent import memory as 记忆模块
-    from 后端_核心.agent import orchestrator as 编排器模块
+    from 后端_核心.智能体 import 记忆 as 记忆模块
+    from 后端_核心.智能体 import 编排器 as 编排器模块
     patches = (
         mock.patch.object(编排器模块, "检索相似记忆", return_value=[]),
         mock.patch.object(编排器模块, "保存记忆", return_value=None),
@@ -64,13 +64,13 @@ def client(tmp_path_factory):
     """TestClient + 临时 SQLite + parquet 隔离 + 验证码捕获（与 test_api_integration 同款）。"""
     tmp_dir = tmp_path_factory.mktemp("vcr_api_test")
     os.environ["DAA_SQLITE_PATH"] = str(tmp_dir / "test.db")
-    from config import settings
+    from 配置 import 设置 as settings
     settings.EnvConfig.SQLITE_PATH = str(tmp_dir / "test.db")
     settings.EnvConfig.AUTH_ENABLED = True
-    from 后端_核心.存储 import sqlite_repo
+    from 后端_核心.存储 import SQLite仓储 as sqlite_repo
     sqlite_repo._PARQUET_DIR = tmp_dir / "parquet"  # 隔离：不写项目 data/parquet
 
-    from services import email_service
+    from 服务 import 邮件服务 as email_service
 
     def _fake_send(email: str, code: str) -> bool:
         _SENT_CODES[email] = code
@@ -80,7 +80,7 @@ def client(tmp_path_factory):
     email_service.发送验证码邮件 = _fake_send
     try:
         from fastapi.testclient import TestClient
-        from api.main import app
+        from 接口.入口 import app
         with TestClient(app) as c:
             yield c
     finally:
@@ -122,7 +122,7 @@ def _生成(client, 数据集, llm_vcr, 需求="帮我看看这份数据整体�
     # 隔离：LLM失败原因是 llm_client 的「模块级最近一次失败」全局，本套件此前
     # 的真库/全链路用例可能写入（如 HTTP 402），会把无关失败漏进本请求断言——
     # 清空后只有本次请求内真实发生的失败才会出现在 LLM失败原因里。
-    from 后端_核心.agent import llm_client as _llm客户端
+    from 后端_核心.智能体 import LLM客户端 as _llm客户端
     _llm客户端._last_llm_fail.clear()
     import requests as requests_mod
     patches = _记忆桩()

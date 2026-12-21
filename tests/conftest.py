@@ -1,5 +1,5 @@
-# 测试环境 P0 启动自检要求（conftest 最先加载，先于 config.settings 的 load_dotenv）：
-# AUTH_ENABLED/JWT_SECRET_KEY/SEED_ADMIN_PASSWORD 必须显式非默认，否则 api.main lifespan
+# 测试环境 P0 启动自检要求（conftest 最先加载，先于 配置.设置 的 load_dotenv）：
+# AUTH_ENABLED/JWT_SECRET_KEY/SEED_ADMIN_PASSWORD 必须显式非默认，否则 接口.入口 lifespan
 # 的 _启动安全自检() 会拒绝启动。
 import os
 import tempfile
@@ -9,7 +9,7 @@ os.environ["JWT_SECRET_KEY"] = "test-secret-0123456789abcdef0123456789abcdef"
 os.environ["SEED_ADMIN_PASSWORD"] = "test-admin-password"
 # 测试一律跑 sqlite：生产 .env 现在写的是 DB_BACKEND=mysql，若不在这里压住，
 # load_dotenv(override=False) 会让整套用例连上真实 daa 库、往生产数据里写测试行。
-# load_dotenv 不覆盖已有 os.environ，所以本文件（先于 config.settings 导入）先设值即可。
+# load_dotenv 不覆盖已有 os.environ，所以本文件（先于 配置.设置 导入）先设值即可。
 os.environ["DB_BACKEND"] = "sqlite"
 # 阶段八十七：测试禁用真实 Redis 限流。本机若在跑 Redis，默认 REDIS_RATE_LIMIT=true 会
 # 让整套用例打到真实实例并跨用例残留计数（同 IP 限流会互相污染断言）；

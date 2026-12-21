@@ -8,7 +8,7 @@
 于是必然出现两种错配：
   ① 用户 BYOK Key + 服务端 LLM_EMBEDDING_BASE_URL → 401
   ② 用户所选 provider 的地址 + 别人的模型名        → 400
-config/providers.toml 里也没有 embedding_model 字段，没有任何 provider→模型映射。
+配置/供应商.toml 里也没有 embedding_model 字段，没有任何 provider→模型映射。
 两者都只 logger.warning，用户侧表现为「某些用户的记忆功能从头到尾没工作过」。
 
 决策 D1/D2/D3：
@@ -24,9 +24,9 @@ from unittest import mock
 
 import pytest
 
-from config.settings import EnvConfig
-from 后端_核心.agent import llm_client, memory
-from 后端_核心.agent.llm_client import embed_text, embedding_settings
+from 配置.设置 import EnvConfig
+from 后端_核心.智能体 import LLM客户端 as llm_client, 记忆 as memory
+from 后端_核心.智能体.LLM客户端 import embed_text, embedding_settings
 
 
 # ═══════════════════════════════════════════════════════════════

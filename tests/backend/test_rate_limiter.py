@@ -1,5 +1,5 @@
 # tests/backend/test_rate_limiter.py
-"""阶段八十七：限流后端（services/rate_limiter.py）单测。
+"""阶段八十七：限流后端（服务/限流器.py）单测。
 
 - 内存固定窗口：边界语义必须与迁出前的 _窗口限流 逐次对齐
   （第 1..max_fails 放行，第 max_fails+1 次起拦截；窗口过期重置；清除）。
@@ -9,8 +9,8 @@
 
 import time
 
-from services import rate_limiter
-from services.rate_limiter import Redis固定窗口, 内存固定窗口
+from 服务 import 限流器 as rate_limiter
+from 服务.限流器 import Redis固定窗口, 内存固定窗口
 
 
 class _FakeRedis:

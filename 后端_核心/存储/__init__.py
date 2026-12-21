@@ -7,7 +7,7 @@
 为什么 SQLite
 -------------
 - Python 标准库自带 `sqlite3`，零依赖
-- 部署目标 A：代码上 GitHub，面试官本地 clone + `pip install -r requirements.txt` + `python api/main.py` 直接能跑
+- 部署目标 A：代码上 GitHub，面试官本地 clone + `pip install -r requirements.txt` + `python 接口/入口.py` 直接能跑
 - 不需要装 MySQL 服务器、不需要配账号、不需要建库
 - SQLite → MySQL 的迁移成本远低于反过来
 
@@ -16,7 +16,7 @@
 - ``sqlite_repo``  : SQLite 仓储实现，参数化查询、DataFrame 序列化、事务安全
 """
 
-from 后端_核心.存储.sqlite_repo import (
+from 后端_核心.存储.SQLite仓储 import (
     初始化数据库,
     保存数据集,
     读取数据集,

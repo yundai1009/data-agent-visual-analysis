@@ -5,7 +5,7 @@
 // 背景（阶段八十）：桌面版出现「打开还是旧版」，排查下来是三层前端副本里有一层悄悄陈旧：
 //   1. 用户覆盖层 %APPDATA%\数据分析Agent\frontend\dist   ← npm run push:ui 更新
 //   2. 安装包副本 resources/backend/_internal/frontend/dist ← 由 dist-backend/ 拷来
-//   3. dist-backend/_internal/frontend/dist                ← 由 build-backend/daa-backend.spec 收集 frontend/dist
+//   3. dist-backend/_internal/frontend/dist                ← 由 构建后端/后端打包.spec 收集 frontend/dist
 //
 // 坑（这次真踩到）：只改前端时如果跳过 `npm run build:backend` 直接跑 `npx electron-builder`，
 // PyInstaller 产物 dist-backend 里那份前端还是上一次的，electron-builder 会把它原样搬进安装包 ——

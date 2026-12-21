@@ -18,14 +18,14 @@ os.environ.setdefault("SEED_ADMIN_PASSWORD", "test-admin-password")
 
 from fastapi.testclient import TestClient
 
-from api.main import app
+from 接口.入口 import app
 
 _SENT: dict = {}
 
 
 @pytest.fixture
 def client(monkeypatch):
-    from services import email_service
+    from 服务 import 邮件服务 as email_service
     monkeypatch.setattr(email_service, "发送验证码邮件", lambda mail, code: _SENT.__setitem__(mail, code))
     with TestClient(app) as c:
         yield c
@@ -159,7 +159,7 @@ def test_定时失败任务查询(client):
     r = client.post("/schedules", headers=h, json={"模板ID": tid, "cron": "0 9 * * 1"})
     job = r.json()["任务ID"]
     # 手动记录一次失败结果（用当前用户 id：从 /auth/me 拿）
-    from repositories import schedule_repo
+    from 仓储 import 定时任务仓储 as schedule_repo
     me = client.get("/auth/me", headers=h).json()
     schedule_repo.记录执行结果(me["user_id"], job, "失败: 模拟异常")
     r = client.get("/schedules/failed", headers=h)

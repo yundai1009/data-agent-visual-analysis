@@ -19,7 +19,7 @@ if PROJECT_ROOT not in sys.path:
 import pytest
 from sqlalchemy.engine.url import make_url
 
-from 后端_核心.存储 import backend, mysql_backend
+from 后端_核心.存储 import 存储后端 as backend, MySQL后端 as mysql_backend
 
 
 def _凭据() -> dict:
@@ -156,7 +156,7 @@ def test_建表语句_含InnoDB与utf8mb4():
 
 
 def test_DB_BACKEND开关_能切到mysql(monkeypatch):
-    from config import settings
+    from 配置 import 设置 as settings
     monkeypatch.setattr(settings.EnvConfig, "DB_BACKEND", "mysql", raising=False)
     assert backend.当前后端() == "mysql"
 
@@ -167,7 +167,7 @@ def test_连接url_特殊字符经URL编码(monkeypatch):
     密码若含 ``@`` / ``#`` / ``/`` / ``?``，裸拼会破坏 URL 结构——
     ``#`` 直接把后半段当成 fragment、``@`` 会截断 userinfo。
     """
-    from config import settings
+    from 配置 import 设置 as settings
     monkeypatch.setattr(settings.EnvConfig, "MYSQL_USER", "daa@user")
     monkeypatch.setattr(settings.EnvConfig, "MYSQL_PASSWORD", "p@ss#w/rd?x")
     解析 = make_url(mysql_backend._连接url())

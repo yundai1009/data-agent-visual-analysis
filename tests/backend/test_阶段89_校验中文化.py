@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from api.error_handlers import register_error_handlers  # noqa: E402
+from 接口.异常处理 import register_error_handlers  # noqa: E402
 
 
 class _登录体(BaseModel):
@@ -86,7 +86,7 @@ def test_结构保持code_message_request_id三键():
 
 def test_未映射类型回落Pydantic原文_不丢信息():
     """翻译层只覆盖常见类型；未知类型必须回落到原文，绝不吞成笼统提示。"""
-    from api.error_handlers import _中文校验错误
+    from 接口.异常处理 import _中文校验错误
 
     说明 = _中文校验错误({"type": "some_future_error", "msg": "Future detail", "loc": ["body", "x"]})
     assert 说明 == "Future detail"
@@ -95,7 +95,7 @@ def test_未映射类型回落Pydantic原文_不丢信息():
 def test_真实登录接口_200位密码不再透出英文():
     """走真实 /auth/login：确保线上那条路径确实被中文化覆盖。"""
     os.environ.setdefault("AUTH_ENABLED", "true")
-    from api.main import app as 真实应用
+    from 接口.入口 import app as 真实应用
 
     with TestClient(真实应用, raise_server_exceptions=False) as c:
         r = c.post("/auth/login", json={"username": "u", "password": "x" * 200})

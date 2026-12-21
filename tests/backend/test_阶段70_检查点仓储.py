@@ -8,7 +8,7 @@ import json
 
 import pytest
 
-from repositories import checkpoint_repo as 检查点
+from 仓储 import 检查点仓储 as 检查点
 
 
 @pytest.fixture(autouse=True)

@@ -5,13 +5,13 @@
 #   1) 依赖自检：python -c 试 import fastapi/uvicorn/pandas/requests，缺了才 pip install；
 #      frontend/node_modules 不存在才 npm install（有则跳过，绝不主动更新）；
 #   2) 端口自愈：从 8000/5173 起向后试 20 个端口，取第一个能连上的（被占就自动换）；
-#   3) 后端：Start-Process 后台隐藏窗口跑 `uvicorn api.main:app --workers 1`；
+#   3) 后端：Start-Process 后台隐藏窗口跑 `uvicorn 接口.入口:app --workers 1`；
 #   4) 前端：新开 cmd 窗口跑 vite dev；最后把两个 PID 写进 .reasonix/run/pids.json，
 #      并用 /health 探一次活；-Stop 参数按该文件里的 PID 关掉两个进程。
 # 【为什么这么做】
 #   - **必须 `--workers 1`**（阶段 54 起）：SQLite 写锁是进程内 threading.Lock，
 #     多 worker 会撞 `database is locked`。阶段六十一更把它变成后端启动硬闸，
-#     传 `--workers > 1` 会被 `api/main.py` 的启动自检直接拒绝（连启动都不让）。
+#     传 `--workers > 1` 会被 `接口/入口.py` 的启动自检直接拒绝（连启动都不让）。
 #     切 MySQL（`DB_BACKEND=mysql`）后才可按需放开。
 #   - **chromadb 也是单进程本地持久化**：多进程同时打开同一目录会互相踩，
 #     这是阶段六十一加那道闸的第二个理由。
@@ -61,7 +61,7 @@ s "Starting backend"
 # 【阶段六十一】--workers 1 现在还有第二个理由：chromadb 本地持久化不支持多进程同开一个目录；
 # 而且后端启动自检会把 --workers > 1 当成不安全配置**直接拒绝启动**，
 # 报错文案指向向量记忆，容易让人以为要先关记忆功能——实际正解就是保持单 worker。
-$bp=Start-Process -PassThru -WindowStyle Hidden -FilePath "python" -ArgumentList "-m","uvicorn","api.main:app","--host","127.0.0.1","--port","$BackendPort","--workers","1","--log-level","warning" -WorkingDirectory $r
+$bp=Start-Process -PassThru -WindowStyle Hidden -FilePath "python" -ArgumentList "-m","uvicorn","接口.入口:app","--host","127.0.0.1","--port","$BackendPort","--workers","1","--log-level","warning" -WorkingDirectory $r
 Start-Sleep -Seconds 3
 if(-not (Get-Process -Id $bp.Id -ErrorAction SilentlyContinue)){e "Backend failed"}
 o "Backend: http://127.0.0.1:$BackendPort (PID $($bp.Id))"

@@ -10,12 +10,12 @@
 """
 import pytest
 
-llm_client = pytest.importorskip("后端_核心.agent.llm_client")
+llm_client = pytest.importorskip("后端_核心.智能体.LLM客户端")
 
 
 def test_有llm_config且成功时不回退全局失败原因():
     """请求级 llm_config 未失败 → 空字符串，不带全局串扰值（红：当前 L433 会带）。"""
-    from 后端_核心.agent.orchestrator import _LLM失败原因
+    from 后端_核心.智能体.编排器 import _LLM失败原因
 
     # 制造全局串扰值（模拟另一个请求失败留下的全局状态）
     llm_client._record_llm_fail("【串扰】另一个请求的失败原因", None)
@@ -32,7 +32,7 @@ def test_有llm_config且成功时不回退全局失败原因():
 
 def test_有llm_config且失败时用请求级原因():
     """请求级 llm_config 自身有失败原因 → 用之（不回退全局）。"""
-    from 后端_核心.agent.orchestrator import _LLM失败原因
+    from 后端_核心.智能体.编排器 import _LLM失败原因
 
     llm_client._record_llm_fail("【串扰】另一个请求的失败原因", None)
 
@@ -47,7 +47,7 @@ def test_有llm_config且失败时用请求级原因():
 
 def test_无llm_config时回退全局():
     """llm_config is None（纯规则路径）→ 仍回退全局失败原因（保持既有行为）。"""
-    from 后端_核心.agent.orchestrator import _LLM失败原因
+    from 后端_核心.智能体.编排器 import _LLM失败原因
 
     llm_client._record_llm_fail("【串扰】某请求失败", None)
     try:

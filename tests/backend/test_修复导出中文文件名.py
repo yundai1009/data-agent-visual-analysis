@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """阶段 61 后 spin-off · Fix：/auth/export 的 Content-Disposition 中文文件名断裂。
 
-起因（ruff 死代码扫描挖出，非刻意构造）：api/routes/auth.py:614 的 f-string
+起因（ruff 死代码扫描挖出，非刻意构造）：接口/路由/认证.py:614 的 f-string
 用的是**单引号**，而 RFC 5987 的 filename* 固定写法是 `UTF-8''<pct-encoded>`——
 里面那两个 `''` 在 py3.11（PEP 701 之前）会提前结束字符串字面量，
 导致 `{quote(filename)}` 退化成纯文本。后端 200 照常返回、下载照常能下，
@@ -44,11 +44,11 @@ _SENT_CODES: dict = {}
 def client(tmp_path_factory):
     tmp_dir = tmp_path_factory.mktemp("fix_export_cd")
     os.environ["DAA_SQLITE_PATH"] = str(tmp_dir / "test.db")
-    from config import settings
+    from 配置 import 设置 as settings
     settings.EnvConfig.SQLITE_PATH = str(tmp_dir / "test.db")
     settings.EnvConfig.AUTH_ENABLED = True
 
-    from services import email_service
+    from 服务 import 邮件服务 as email_service
 
     def _fake_send(email: str, code: str) -> bool:
         _SENT_CODES[email] = code
@@ -58,7 +58,7 @@ def client(tmp_path_factory):
     email_service.发送验证码邮件 = _fake_send
     try:
         from fastapi.testclient import TestClient
-        from api.main import app
+        from 接口.入口 import app
         with TestClient(app) as c:
             yield c
     finally:
@@ -88,7 +88,7 @@ def _取filename星(cd: str) -> str:
 
 # 1. 函数级：filename* 可反解出中文名 ========================================
 def test_export_user_data_filename星可反解():
-    from api.routes.auth import export_user_data
+    from 接口.路由.认证 import export_user_data
     user = {"user_id": "u1", "username": "测试用户"}
     resp = export_user_data(user)
     cd = resp.headers["content-disposition"]
@@ -110,7 +110,7 @@ def test_auth_export_头带中文文件名(client):
 
 # 3. 防回归：用户名含 / 时 filename* 里不许有裸斜杠 ==========================
 def test_export_user_data_用户名含斜杠被编码():
-    from api.routes.auth import export_user_data
+    from 接口.路由.认证 import export_user_data
     # change-username 不校验字符集（注册的 ^[a-zA-Z0-9_\-\u4e00-\u9fa5]+$ 只管注册），
     # 所以用户名里可能出现 '/'——quote 默认 safe='/' 会原样留，header 里就是分隔符。
     user = {"user_id": "u2", "username": "a/b"}

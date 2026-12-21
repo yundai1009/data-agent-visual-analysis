@@ -34,10 +34,10 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 import numpy as np
 import pandas as pd
 
-from 后端_核心.data_filter import 应用筛选
+from 后端_核心.数据筛选 import 应用筛选
 # 复用 report_generator 的既有口径，避免两套聚合/JSON 序列化语义漂移
 # （refine_report.py:236 已有引用同类私有函数的先例）
-from 后端_核心.report_generator import 聚合映射, 图表类型映射, _可_json行, _生成HTML报告
+from 后端_核心.报表生成器 import 聚合映射, 图表类型映射, _可_json行, _生成HTML报告
 
 # ── 对外契约常量（API/前端/测试都按这些字符串取值）──────────────────────────
 列_来源 = "来源"
@@ -61,7 +61,7 @@ from 后端_核心.report_generator import 聚合映射, 图表类型映射, _�
 主体轴基数下限 = 2
 主体轴基数上限 = 50
 
-# 一次对比允许的数据集数量上限（与 api/contracts.py 的 min/max_length 呼应）
+# 一次对比允许的数据集数量上限（与 接口/契约.py 的 min/max_length 呼应）
 最小数据集数 = 2
 最大数据集数 = 10
 
@@ -921,7 +921,7 @@ def 解读对比结果(
     if not llm_config:
         return None
     try:
-        from 后端_核心.agent.llm_client import chat_completion, is_llm_configured
+        from 后端_核心.智能体.LLM客户端 import chat_completion, is_llm_configured
     except ImportError:
         return None
     if not is_llm_configured(getattr(llm_config, "api_key", None)):

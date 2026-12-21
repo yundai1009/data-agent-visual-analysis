@@ -26,7 +26,7 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from 后端_核心.agent import conclusion as conclusion_mod
+from 后端_核心.智能体 import 结论生成 as conclusion_mod
 
 
 def _城市汇总() -> pd.DataFrame:

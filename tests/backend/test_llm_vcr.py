@@ -14,7 +14,7 @@
     LLM_VCR_RECORD=1 LLM_VCR_API_KEY=sk-xxx LLM_VCR_BASE_URL=... LLM_VCR_MODEL=... \\
     python -m pytest tests/backend/test_llm_vcr.py
 - 黄金样本（无 Key，脚本响应落盘）：
-    python scripts/generate_llm_goldens.py
+    python 脚本/生成LLM黄金样本.py
 
 注意
 ====
@@ -39,10 +39,10 @@ for _p in (PROJECT_ROOT, TESTS_DIR):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-from 后端_核心.agent.llm_client import chat_completion, extract_tool_call  # noqa: E402
-from 后端_核心.agent.orchestrator import 编排Agent  # noqa: E402
+from 后端_核心.智能体.LLM客户端 import chat_completion, extract_tool_call  # noqa: E402
+from 后端_核心.智能体.编排器 import 编排Agent  # noqa: E402
 from backend.llm_cassette import CASSETTES_ROOT, CassetteMiss, LLMCassette  # noqa: E402
-from config.settings import LLMRequestConfig  # noqa: E402
+from 配置.设置 import LLMRequestConfig  # noqa: E402
 
 # 与编排器 _图表类型白名单 对齐的本地断言白名单（避免引用模块私有常量）
 _图表白名单 = {
@@ -51,7 +51,7 @@ _图表白名单 = {
     "K线图", "表格", "堆积柱状图", "自动推荐",
 }
 
-# 黄金样本默认供应商（与 config/providers.toml 的 deepseek 一致）；
+# 黄金样本默认供应商（与 配置/供应商.toml 的 deepseek 一致）；
 # 录制时可用环境变量覆盖（LLM_VCR_BASE_URL / LLM_VCR_MODEL / LLM_VCR_API_KEY）。
 _DEFAULT_BASE_URL = "https://api.deepseek.com/v1"
 _DEFAULT_MODEL = "deepseek-chat"
@@ -105,8 +105,8 @@ def 测试llm配置() -> LLMRequestConfig:
 
 @contextmanager
 def 记忆桩():
-    from 后端_核心.agent import memory as 记忆模块
-    from 后端_核心.agent import orchestrator as 编排器模块
+    from 后端_核心.智能体 import 记忆 as 记忆模块
+    from 后端_核心.智能体 import 编排器 as 编排器模块
     with (
         mock.patch.object(编排器模块, "检索相似记忆", return_value=[]),
         mock.patch.object(编排器模块, "保存记忆", return_value=None),
@@ -206,7 +206,7 @@ def llm_vcr(monkeypatch, request):
 
 
 # ============================================================================
-# 黄金样本录制入口（scripts/generate_llm_goldens.py 调用，无网络）
+# 黄金样本录制入口（脚本/生成LLM黄金样本.py 调用，无网络）
 # ============================================================================
 
 _脚本表: Dict[str, Any] = {

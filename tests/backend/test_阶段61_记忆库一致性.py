@@ -23,9 +23,9 @@ import threading
 
 import pytest
 
-from api.main import _解析workers, _启动安全自检
-from config.settings import EnvConfig
-from 后端_核心.agent import memory
+from 接口.入口 import _解析workers, _启动安全自检
+from 配置.设置 import EnvConfig
+from 后端_核心.智能体 import 记忆 as memory
 
 
 @pytest.fixture(autouse=True)
@@ -133,10 +133,10 @@ def test_不一致文案_只给真实可执行的修复路径(monkeypatch):
     文案 = str(抓.value)
 
     # 文案提到重建脚本 → 脚本必须真的躺在仓库里（不许指向空气）
-    if "scripts/重建记忆库.py" in 文案:
+    if "脚本/重建记忆库.py" in 文案:
         脚本 = os.path.join(
             os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
-            "scripts", "重建记忆库.py",
+            "脚本", "重建记忆库.py",
         )
         assert os.path.isfile(脚本), f"文案让运维跑 {脚本}，但该文件不存在"
     # 真实可执行：给出绝对目录路径 + 明确标注不可逆
@@ -348,13 +348,13 @@ def test_非空库不回填_也不modify(monkeypatch):
 
 
 def test_解析workers_空格与等号与缺省(monkeypatch):
-    _argv(monkeypatch, ["uvicorn", "api.main:app", "--workers", "4"])
+    _argv(monkeypatch, ["uvicorn", "接口.入口:app", "--workers", "4"])
     assert _解析workers() == 4
-    _argv(monkeypatch, ["uvicorn", "api.main:app", "--workers=8"])
+    _argv(monkeypatch, ["uvicorn", "接口.入口:app", "--workers=8"])
     assert _解析workers() == 8
-    _argv(monkeypatch, ["uvicorn", "api.main:app", "--port", "8000"])
+    _argv(monkeypatch, ["uvicorn", "接口.入口:app", "--port", "8000"])
     assert _解析workers() == 1
-    _argv(monkeypatch, ["uvicorn", "api.main:app", "--workers", "abc"])
+    _argv(monkeypatch, ["uvicorn", "接口.入口:app", "--workers", "abc"])
     assert _解析workers() == 1  # 非法值保守当 1：宁可少拦也不错拦
 
 
@@ -382,19 +382,19 @@ def test_解析workers_非uvicorn进程_不当多worker(monkeypatch):
     # 对照组：uvicorn 形态照常解析（不能因为门禁把第 5 道防线写废）
     _argv(monkeypatch, [os.path.join("C:", "Python", "Scripts", "uvicorn.exe"), "--workers", "4"])
     assert _解析workers() == 4
-    _argv(monkeypatch, ["python", "-m", "uvicorn", "api.main:app", "--workers", "4"])
+    _argv(monkeypatch, ["python", "-m", "uvicorn", "接口.入口:app", "--workers", "4"])
     assert _解析workers() == 4
 
 
 def test_多worker_拒绝启动_不受门禁影响(monkeypatch):
     """门禁只挡「非 uvicorn 形态」，真 uvicorn 多 worker 仍必须拒绝启动（回归锁）。"""
-    _argv(monkeypatch, ["python", "-m", "uvicorn", "api.main:app", "--host", "127.0.0.1", "--workers", "4"])
+    _argv(monkeypatch, ["python", "-m", "uvicorn", "接口.入口:app", "--host", "127.0.0.1", "--workers", "4"])
     with pytest.raises(RuntimeError, match="向量记忆"):
         _启动安全自检()
 
 
 def test_多worker_拒绝启动(monkeypatch):
-    _argv(monkeypatch, ["python", "-m", "uvicorn", "api.main:app", "--host", "127.0.0.1", "--workers", "4"])
+    _argv(monkeypatch, ["python", "-m", "uvicorn", "接口.入口:app", "--host", "127.0.0.1", "--workers", "4"])
     with pytest.raises(RuntimeError, match="向量记忆"):
         _启动安全自检()
 
@@ -402,7 +402,7 @@ def test_多worker_拒绝启动(monkeypatch):
 def test_多worker_文案只敢叫尽力而为(monkeypatch):
     """闸门只能解析 CLI（uvicorn.run(workers=N) / UVICORN_WORKERS / gunicorn 都能绕过）。
     文案必须如实写清楚这三条绕过路径，不许宣称绝对拦截。"""
-    _argv(monkeypatch, ["python", "-m", "uvicorn", "api.main:app", "--workers", "4"])
+    _argv(monkeypatch, ["python", "-m", "uvicorn", "接口.入口:app", "--workers", "4"])
     try:
         _启动安全自检()
     except RuntimeError as exc:
@@ -416,13 +416,13 @@ def test_多worker_文案只敢叫尽力而为(monkeypatch):
 
 
 def test_单worker_放行(monkeypatch):
-    _argv(monkeypatch, ["python", "-m", "uvicorn", "api.main:app", "--host", "127.0.0.1", "--workers", "1"])
+    _argv(monkeypatch, ["python", "-m", "uvicorn", "接口.入口:app", "--host", "127.0.0.1", "--workers", "1"])
     _启动安全自检()
 
 
 def test_指纹不一致_走安全拒绝启动通道(monkeypatch):
     """指纹不一致 → 走现有「安全拒绝启动」RuntimeError 通道（与 AUTH 闸门同一条路）。"""
-    _argv(monkeypatch, ["python", "-m", "uvicorn", "api.main:app", "--host", "127.0.0.1"])
+    _argv(monkeypatch, ["python", "-m", "uvicorn", "接口.入口:app", "--host", "127.0.0.1"])
     _有key(monkeypatch)  # [M2] Key 为空时第 6 道按「记忆未启用」跳过校验，这里要真的校验
 
     def 假校验():
@@ -435,7 +435,7 @@ def test_指纹不一致_走安全拒绝启动通道(monkeypatch):
 
 def test_记忆库打不开_不拦启动(monkeypatch):
     """记忆是可降级依赖：打开库本身失败（OSError 等）要让服务起来，只是记忆不可用。"""
-    _argv(monkeypatch, ["python", "-m", "uvicorn", "api.main:app", "--host", "127.0.0.1"])
+    _argv(monkeypatch, ["python", "-m", "uvicorn", "接口.入口:app", "--host", "127.0.0.1"])
     _有key(monkeypatch)
 
     def 假校验():
@@ -454,7 +454,7 @@ def test_未配置Key_跳过指纹校验_不拦启动(monkeypatch):
     用户反而被第 6 道拒绝启动，只能删库。Key 为空时记忆链路 100% 不读写，
     不存在新旧语义空间冲突，硬拦没有意义。
     """
-    _argv(monkeypatch, ["python", "-m", "uvicorn", "api.main:app", "--host", "127.0.0.1"])
+    _argv(monkeypatch, ["python", "-m", "uvicorn", "接口.入口:app", "--host", "127.0.0.1"])
     monkeypatch.setattr(EnvConfig, "LLM_EMBEDDING_API_KEY", "", raising=False)
     monkeypatch.setattr(EnvConfig, "LLM_API_KEY", "", raising=False)
 
@@ -468,7 +468,7 @@ def test_未配置Key_跳过指纹校验_不拦启动(monkeypatch):
 def test_未配置Key_占位符_同样跳过指纹校验(monkeypatch):
     """占位符 Key（your_llm_api_key / sk-xxx…）等同未配置——它们在请求时会 401，
     等于记忆不可用；这时硬拦指纹只会让「没配 Key」的人连服务都起不来。"""
-    _argv(monkeypatch, ["python", "-m", "uvicorn", "api.main:app", "--host", "127.0.0.1"])
+    _argv(monkeypatch, ["python", "-m", "uvicorn", "接口.入口:app", "--host", "127.0.0.1"])
     monkeypatch.setattr(EnvConfig, "LLM_EMBEDDING_API_KEY", "your_llm_api_key", raising=False)
 
     def 假校验():
@@ -486,7 +486,7 @@ def test_未配置Key_占位符_同样跳过指纹校验(monkeypatch):
 def _取healthz():
     from fastapi.testclient import TestClient
 
-    from api.main import app
+    from 接口.入口 import app
 
     with TestClient(app) as c:
         响应 = c.get("/healthz")
@@ -524,7 +524,7 @@ def test_healthz_不是协程_避免阻塞事件循环():
     """
     import inspect
 
-    import api.main as 主模块
+    import 接口.入口 as 主模块
 
     assert not inspect.iscoroutinefunction(主模块.healthz), (
         "/healthz 不能是 async def：体内无 await 却是纯阻塞 IO，"

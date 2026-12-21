@@ -22,11 +22,11 @@ if PROJECT_ROOT not in sys.path:
 
 import pytest
 
-from 后端_核心.存储 import backend  # noqa: E402
+from 后端_核心.存储 import 存储后端 as backend  # noqa: E402
 
 
 def _凭据() -> dict:
-    from config import settings
+    from 配置 import 设置 as settings
     return {
         "host": settings.EnvConfig.MYSQL_HOST,
         "port": int(settings.EnvConfig.MYSQL_PORT),
@@ -82,7 +82,7 @@ def test_M1_冲突更新SQL_sqlite_分支不变():
 # ---- M2：DDL 文本（纯单测，无条件运行） ---------------------------------------------
 
 def test_M2_建表DDL_detail与correction为TEXT():
-    from 后端_核心.存储 import mysql_repo
+    from 后端_核心.存储 import MySQL仓储 as mysql_repo
     ddl = "\n".join(mysql_repo._建表DDL)
     # 只断言 audit_log.detail / feedback.correction 两列（datasets.stored_path 等
     # 路径列仍是合法的 VARCHAR(512)，不在本修复范围）
@@ -91,7 +91,7 @@ def test_M2_建表DDL_detail与correction为TEXT():
 
 
 def test_M2_文本列升级目标存在():
-    from 后端_核心.存储 import mysql_repo
+    from 后端_核心.存储 import MySQL仓储 as mysql_repo
     assert mysql_repo._文本列改 == {"audit_log": ["detail"], "feedback": ["correction"]}
 
 
@@ -102,10 +102,10 @@ def test_M1_行别名冲突更新_真库插入冲突后更新生效(monkeypatch)
     """真库：`INSERT ... VALUES (...) AS new ON DUPLICATE KEY UPDATE c = new.c`
     无语法错误且冲突时更新生效。复用既有 email_codes 表（daa_app 无 DROP 权限），
     测试行用后 DELETE，恢复 0 行。"""
-    from config import settings
+    from 配置 import 设置 as settings
     monkeypatch.setattr(settings.EnvConfig, "DB_BACKEND", "mysql", raising=False)
 
-    from 后端_核心.存储 import mysql_backend
+    from 后端_核心.存储 import MySQL后端 as mysql_backend
     from 后端_核心.存储.连接 import _get_conn
 
     _EMAIL = "stage549_m1@test.com"
@@ -145,7 +145,7 @@ def test_M1_行别名冲突更新_真库插入冲突后更新生效(monkeypatch)
 def test_M2_初始化后_detail与correction为文本类型():
     """真库：跑 初始化数据库（幂等）后，audit_log.detail / feedback.correction
     必须是 text 家族（text/mediumtext/longtext），不再是窄 VARCHAR。"""
-    from 后端_核心.存储 import mysql_backend, mysql_repo
+    from 后端_核心.存储 import MySQL后端 as mysql_backend, MySQL仓储 as mysql_repo
 
     mysql_repo.初始化数据库()
     with mysql_backend.get_conn() as conn, conn.cursor() as cur:
@@ -172,7 +172,7 @@ def test_M2_确保文本列_窄VARCHAR升级路径():
 
     仅当 audit_log 为空（0 行）时执行降级（避免截断真实数据）；finally 必定恢复 TEXT。
     """
-    from 后端_核心.存储 import mysql_backend, mysql_repo
+    from 后端_核心.存储 import MySQL后端 as mysql_backend, MySQL仓储 as mysql_repo
 
     with mysql_backend.get_conn() as conn, conn.cursor() as cur:
         cur.execute("SELECT COUNT(*) FROM audit_log")
@@ -198,7 +198,7 @@ def test_M2_确保文本列_窄VARCHAR升级路径():
 @_需真实库
 def test_M2_长内容往返不截断():
     """真库：超 512/1024 字符的 detail / correction 写入再读回，字节完整（无截断）。"""
-    from 后端_核心.存储 import mysql_backend, mysql_repo
+    from 后端_核心.存储 import MySQL后端 as mysql_backend, MySQL仓储 as mysql_repo
 
     mysql_repo.初始化数据库()
     长detail = "审计明细-" * 300          # ~1500 字符（超原 VARCHAR(512)）

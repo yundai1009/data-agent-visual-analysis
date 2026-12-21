@@ -21,8 +21,8 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from 后端_核心.agent import orchestrator as 编排器_mod  # noqa: E402
-from 后端_核心.agent.trace import TraceRecorder  # noqa: E402
+from 后端_核心.智能体 import 编排器 as 编排器_mod  # noqa: E402
+from 后端_核心.智能体.追踪 import TraceRecorder  # noqa: E402
 from backend.llm_cassette import CassetteMiss  # noqa: E402
 
 

@@ -2,8 +2,8 @@
 """阶段 54-8 · 第二块 Fix C（LLM P1-2）：追问上下文的历史图表名不再劫持显式声明。
 
 走查证据（_stage52_llm_vcr/报告.md P1-2，复现 6a 对照 6a2）：
-- `api/routes/reports.py` `_注入追问上下文`（L312-316）必写「图表 {上轮图表类型}」
-  → `后端_核心/field_selector.py` `_显式图表声明`（L336-338）`if name in 文本`
+- `接口/路由/报表.py` `_注入追问上下文`（L312-316）必写「图表 {上轮图表类型}」
+  → `后端_核心/规则意图.py` `_显式图表声明`（L336-338）`if name in 文本`
   对任意图表名**子串**命中 → 上一轮是饼图时，任何含「饼图」的追问短路成
   规则-受控语句，LLM 零执行（A/B 实证：同一「那华南呢？」带上下文→规则；
   不带→LLM 3 轮）。
@@ -40,7 +40,7 @@ os.environ["AUTH_ENABLED"] = "true"
 os.environ["JWT_SECRET_KEY"] = "test-secret-0123456789abcdef0123456789abcdef"
 os.environ["SEED_ADMIN_PASSWORD"] = "test-admin-password"
 
-from 后端_核心.field_selector import _受控语句配置, _显式图表声明  # noqa: E402
+from 后端_核心.规则意图 import _受控语句配置, _显式图表声明  # noqa: E402
 
 _SENT_CODES: dict = {}
 
@@ -70,8 +70,8 @@ def _工具响应(tool_name: str, arguments: dict, call_id: str) -> dict:
 
 @contextmanager
 def 记忆桩():
-    from 后端_核心.agent import memory as 记忆模块
-    from 后端_核心.agent import orchestrator as 编排器模块
+    from 后端_核心.智能体 import 记忆 as 记忆模块
+    from 后端_核心.智能体 import 编排器 as 编排器模块
     with (
         mock.patch.object(编排器模块, "检索相似记忆", return_value=[]),
         mock.patch.object(编排器模块, "保存记忆", return_value=None),
@@ -155,11 +155,11 @@ def test_受控语句配置_注入上下文文本不短路为规则():
 def client(tmp_path_factory):
     tmp_dir = tmp_path_factory.mktemp("fix_followup_hijack")
     os.environ["DAA_SQLITE_PATH"] = str(tmp_dir / "test.db")
-    from config import settings
+    from 配置 import 设置 as settings
     settings.EnvConfig.SQLITE_PATH = str(tmp_dir / "test.db")
     settings.EnvConfig.AUTH_ENABLED = True
 
-    from services import email_service
+    from 服务 import 邮件服务 as email_service
 
     def _fake_send(email: str, code: str) -> bool:
         _SENT_CODES[email] = code
@@ -169,7 +169,7 @@ def client(tmp_path_factory):
     email_service.发送验证码邮件 = _fake_send
     try:
         from fastapi.testclient import TestClient
-        from api.main import app
+        from 接口.入口 import app
         with TestClient(app) as c:
             yield c
     finally:
@@ -226,7 +226,7 @@ def test_API级_饼图追问那华南呢_意图来源LLM且被过滤(client):
         _工具响应("推荐图表", {"图表类型": "饼图", "理由": "华南构成适合饼图"}, "call_3"),
     ]
     with 记忆桩(), mock.patch(
-        "后端_核心.agent.orchestrator.chat_completion", side_effect=脚本
+        "后端_核心.智能体.编排器.chat_completion", side_effect=脚本
     ):
         r = client.post(
             "/reports/generate",
@@ -370,9 +370,9 @@ def test_API级_multi_追问那华南呢_LLM路径筛选保留(client):
                    "ma_4"),                                         # 图表设计师 R2（携带筛选）
     ]
     with 记忆桩(), mock.patch(
-        "后端_核心.agent.orchestrator.chat_completion", side_effect=脚本
+        "后端_核心.智能体.编排器.chat_completion", side_effect=脚本
     ), mock.patch(
-        "后端_核心.agent.llm_client.chat_completion",
+        "后端_核心.智能体.LLM客户端.chat_completion",
         return_value=_纯文本响应("通过"),                              # 质量审查员
     ):
         r = client.post(

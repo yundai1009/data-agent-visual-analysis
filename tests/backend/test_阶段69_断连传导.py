@@ -5,7 +5,7 @@
 只关掉外层 async 包装，内层同步生成器的 `finally` 要等 worker 推结束哨兵才跑——
 那时分析早跑完了，取消令牌等于形同虚设。
 
-真机探针实测（scripts/probe_sse_断连传导.py，uvicorn 0.34.0 + starlette 1.3.1，
+真机探针实测（脚本/probe_sse_断连传导.py，uvicorn 0.34.0 + starlette 1.3.1，
 客户端读完首帧就 close()）：
   - 同步生成器：断连后 8.5s（worker 推哨兵那一刻）finally 才跑；
   - async generator：断连当刻 0.000s 就跑。
@@ -19,11 +19,11 @@ import threading
 from types import SimpleNamespace
 from typing import Any, Dict
 
-from api.contracts import ReportGenerateRequest
+from 接口.契约 import ReportGenerateRequest
 
 
 def _造响应(monkeypatch, 假流式):
-    import api.routes.reports as 路由_mod
+    import 接口.路由.报表 as 路由_mod
 
     monkeypatch.setattr(路由_mod, "_生成报表流式", 假流式)
     monkeypatch.setattr(路由_mod, "_准备上下文", lambda payload, request, user: (None, None))

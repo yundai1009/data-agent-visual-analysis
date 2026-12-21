@@ -176,7 +176,7 @@ class LauncherApp:
         else:
             env.update({"FRONTEND_DIST": str(PROJECT_ROOT / "frontend" / "dist")})
         return subprocess.Popen(
-            [sys.executable, "-m", "uvicorn", "api.main:app",
+            [sys.executable, "-m", "uvicorn", "接口.入口:app",
              "--host", "127.0.0.1", "--port", str(port), "--log-level", "info"],
             cwd=str(PROJECT_ROOT), env=env,
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT,

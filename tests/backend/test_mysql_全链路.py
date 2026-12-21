@@ -34,7 +34,7 @@ if PROJECT_ROOT not in sys.path:
 def _能连mysql() -> bool:
     """复用既有 skip 判定：密码只从环境变量 MYSQL_TEST_PASSWORD 读（同 test_mysql_backend），
     未显式给凭据即跳过——默认回归不依赖本机 .env 的 MySQL 密码。"""
-    from config import settings
+    from 配置 import 设置 as settings
     password = os.getenv("MYSQL_TEST_PASSWORD", "")
     if not password:
         return False
@@ -58,7 +58,7 @@ pytestmark = pytest.mark.skipif(not _能连mysql(), reason="无 MySQL 实例或�
 
 def _mysql_计数(表: str, where: str = "", 参数: tuple = ()) -> int:
     """直连 MySQL（不经统一入口包装，独立核对"数据真的在 MySQL"）。"""
-    from 后端_核心.存储 import mysql_backend
+    from 后端_核心.存储 import MySQL后端 as mysql_backend
     with mysql_backend.get_conn() as conn:
         with conn.cursor() as cur:
             sql = f"SELECT COUNT(*) FROM `{表}`" + (f" WHERE {where}" if where else "")
@@ -68,7 +68,7 @@ def _mysql_计数(表: str, where: str = "", 参数: tuple = ()) -> int:
 
 def _mysql_查一列(表: str, 列: str, where: str, 参数: tuple = ()):
     """直连 MySQL 取单列单行（断言中文/时区值）。"""
-    from 后端_核心.存储 import mysql_backend
+    from 后端_核心.存储 import MySQL后端 as mysql_backend
     with mysql_backend.get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(f"SELECT `{列}` FROM `{表}` WHERE {where} LIMIT 1", 参数 or None)
@@ -105,7 +105,7 @@ def _清理测试残留(cur) -> None:
 
 def test_mysql_全链路_业务数据真实落库(monkeypatch):
     """DB_BACKEND=mysql 下全链路业务数据必须真实写入 MySQL（原缺陷：全落 SQLite）。"""
-    from config import settings
+    from 配置 import 设置 as settings
     monkeypatch.setattr(settings.EnvConfig, "DB_BACKEND", "mysql", raising=False)
 
     # 基线准备：清掉任何残留（含 healthz mysql 模式等其他用例启动 lifespan 幂等创建的种子
@@ -113,7 +113,7 @@ def test_mysql_全链路_业务数据真实落库(monkeypatch):
     # 走查后清空整个共享 daa 库，但该库有真实审计/业务数据，删数据跑测试不可接受；且
     # 本测试所有中间断言都按 qa_mysql_*/随机 user_id/report_id 过滤、清理只删自身行，
     # 因此把"起点必须为空"放宽为"记录起点、结束回到起点"，同样能证明测试行真实落库并清干净。
-    from 后端_核心.存储 import mysql_backend
+    from 后端_核心.存储 import MySQL后端 as mysql_backend
     with mysql_backend.get_conn() as conn:
         with conn.cursor() as cur:
             _清理测试残留(cur)
@@ -121,7 +121,7 @@ def test_mysql_全链路_业务数据真实落库(monkeypatch):
 
     # 捕获 dry-run 验证码（与 test_api_integration 同款）
     _SENT_CODES: dict = {}
-    from services import email_service
+    from 服务 import 邮件服务 as email_service
 
     def _fake_send(email: str, code: str) -> bool:
         _SENT_CODES[email] = code
@@ -135,7 +135,7 @@ def test_mysql_全链路_业务数据真实落库(monkeypatch):
 
     try:
         from fastapi.testclient import TestClient
-        from api.main import app
+        from 接口.入口 import app
         with TestClient(app) as client:
             # 1) healthz：必须真报 mysql（原缺陷：报 mysql 但数据落 SQLite）
             r = client.get("/healthz")
@@ -224,7 +224,7 @@ def test_mysql_全链路_业务数据真实落库(monkeypatch):
             assert r.status_code == 400, f"重复用户名注册应 400（唯一约束未生效？），实际 {r.status_code}: {r.text[:200]}"
             assert "用户名已存在" in r.json().get("message", ""), r.text
             #   repo 层：直接二次创建 → 唯一冲突必须被识别为 ValueError（sqlite 与 mysql 错误文案不同）
-            from repositories import user_repo
+            from 仓储 import 用户仓储 as user_repo
             user_repo.创建用户("qa_mysql_dup3", "hash1", email="qa_mysql_dup3@test.com")
             try:
                 user_repo.创建用户("qa_mysql_dup3", "hash2", email="qa_mysql_dup4@test.com")
@@ -233,7 +233,7 @@ def test_mysql_全链路_业务数据真实落库(monkeypatch):
                 assert "用户名已存在" in str(exc), str(exc)
 
             # 11) 时区：写入 +00:00 ISO 读回不得 +8h（VARCHAR 存 ISO 原文，读回字节一致更佳）
-            from repositories import email_code_repo
+            from 仓储 import 邮箱验证码仓储 as email_code_repo
             email_code_repo.保存验证码("qa_mysql_tz@test.com", "deadbeef", "2026-10-06T07:07:00.000000+00:00")
             读回 = str(_mysql_查一列("email_codes", "expires_at", "email = %s", ("qa_mysql_tz@test.com",)))
             归一 = 读回.replace("T", " ").replace("+00:00", "")

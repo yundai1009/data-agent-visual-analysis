@@ -29,7 +29,7 @@ if PROJECT_ROOT not in sys.path:
 
 import pytest
 
-from 后端_核心.存储 import mysql_backend, sqlite_backend
+from 后端_核心.存储 import MySQL后端 as mysql_backend, SQLite后端 as sqlite_backend
 
 
 def _能连mysql() -> bool:
@@ -53,7 +53,7 @@ def _能连mysql() -> bool:
 @pytest.fixture
 def 源sqlite库(tmp_path, monkeypatch):
     """建一个含几张代表性业务表的临时 SQLite 库（测试专用表名，绝不碰生产表）。"""
-    from config import settings
+    from 配置 import 设置 as settings
     路径 = tmp_path / "src.db"
     monkeypatch.setenv("DAA_SQLITE_PATH", str(路径))
     monkeypatch.setattr(settings.EnvConfig, "SQLITE_PATH", str(路径), raising=False)
@@ -80,7 +80,7 @@ def 源sqlite库(tmp_path, monkeypatch):
 
 @ pytest.mark.skipif(not _能连mysql(), reason="无 MySQL 实例或凭据，跳过")
 def test_迁移_表与行数一致(源sqlite库):
-    from scripts import migrate_sqlite_to_mysql as m
+    from scripts import 迁移SQLite到MySQL as m
     报告 = m.迁移(源sqlite库, 清空目标=True)
     assert 报告["t_stage54_mig_users"]["迁入"] == 2
     assert 报告["t_stage54_mig_reports"]["迁入"] == 1
@@ -112,7 +112,7 @@ def test_迁移_表与行数一致(源sqlite库):
 
 @ pytest.mark.skipif(not _能连mysql(), reason="无 MySQL 实例或凭据，跳过")
 def test_迁移_时间列转DATETIME(源sqlite库):
-    from scripts import migrate_sqlite_to_mysql as m
+    from scripts import 迁移SQLite到MySQL as m
     m.迁移(源sqlite库, 清空目标=True)
     with mysql_backend.get_conn() as conn:
         with conn.cursor() as cur:
@@ -130,7 +130,7 @@ def 源sqlite库_含非法时间(tmp_path, monkeypatch):
     落库置 NULL 的同时必须把「表/列/行标识/原始串/原因」记进迁移结果，
     使数据事后可恢复（源库原值永不被破坏）。
     """
-    from config import settings
+    from 配置 import 设置 as settings
     路径 = tmp_path / "src_bad_time.db"
     monkeypatch.setenv("DAA_SQLITE_PATH", str(路径))
     monkeypatch.setattr(settings.EnvConfig, "SQLITE_PATH", str(路径), raising=False)
@@ -151,7 +151,7 @@ def 源sqlite库_含非法时间(tmp_path, monkeypatch):
 def test_迁移_非法时间置NULL但失败可恢复(源sqlite库_含非法时间):
     """I-1：非法时间值 → MySQL 侧 NULL + 源库原值保留 + 完整失败记录可恢复。"""
     import sqlite3
-    from scripts import migrate_sqlite_to_mysql as m
+    from scripts import 迁移SQLite到MySQL as m
 
     报告 = m.迁移(源sqlite库_含非法时间, 清空目标=True)
 
@@ -193,7 +193,7 @@ def test_迁移_非法时间置NULL但失败可恢复(源sqlite库_含非法时�
 
 @ pytest.mark.skipif(not _能连mysql(), reason="无 MySQL 实例或凭据，跳过")
 def test_迁移_幂等_重复运行不重复(源sqlite库):
-    from scripts import migrate_sqlite_to_mysql as m
+    from scripts import 迁移SQLite到MySQL as m
     m.迁移(源sqlite库, 清空目标=True)
     m.迁移(源sqlite库, 清空目标=False)  # 不清空，重复迁
     with mysql_backend.get_conn() as conn:
@@ -204,7 +204,7 @@ def test_迁移_幂等_重复运行不重复(源sqlite库):
 
 @ pytest.mark.skipif(not _能连mysql(), reason="无 MySQL 实例或凭据，跳过")
 def test_dry_run_不写库(源sqlite库):
-    from scripts import migrate_sqlite_to_mysql as m
+    from scripts import 迁移SQLite到MySQL as m
     # dry-run 不建表：先按源库 schema 预建目标表，再清空，然后 dry-run 应零写入
     m.建目标表(源sqlite库)
     with mysql_backend.get_conn() as conn:

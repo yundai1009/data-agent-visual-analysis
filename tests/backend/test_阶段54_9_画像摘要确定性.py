@@ -24,7 +24,7 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from 后端_核心.agent.executors import _可读画像摘要  # noqa: E402
+from 后端_核心.智能体.执行器 import _可读画像摘要  # noqa: E402
 
 
 def _画像(数据质量: Dict[str, Any] | None = None) -> Dict[str, Any]:

@@ -6,7 +6,7 @@
 阶段 61 把「换 embedding 模型后旧向量与新查询不同源」做成了硬闸门（第 6 道防线），
 但漏掉了**更早、也更常见**的一层：连配置本身都没配对。
 
-E2E 真机实测（scripts/e2e_real_user.py，run=1014-100941）撞见的现场：
+E2E 真机实测（脚本/真实用户端到端.py，run=1014-100941）撞见的现场：
     `.env` 只配了 LLM_BASE_URL=https://open.bigmodel.cn/api/paas/v4（智谱），
     没配 LLM_EMBEDDING_MODEL → embedding_settings() 的回落链给出
     「OpenAI 的模型名 text-embedding-3-small + 智谱的端点」→ embed_text() HTTP 400
@@ -27,9 +27,9 @@ from __future__ import annotations
 
 import inspect
 
-from config.settings import EnvConfig
-from 后端_核心.agent import llm_client, memory
-from 后端_核心.agent.llm_client import 检查嵌入配置
+from 配置.设置 import EnvConfig
+from 后端_核心.智能体 import LLM客户端 as llm_client, 记忆 as memory
+from 后端_核心.智能体.LLM客户端 import 检查嵌入配置
 
 # ═══════════════════════════════════════════════════════════════
 # 一、签名前置约定

@@ -34,14 +34,14 @@ os.environ.setdefault("SEED_ADMIN_PASSWORD", "test-admin-password")
 
 from fastapi.testclient import TestClient
 
-from api.main import app
+from 接口.入口 import app
 
 _SENT: dict = {}
 
 
 @pytest.fixture
 def client(monkeypatch):
-    from services import email_service
+    from 服务 import 邮件服务 as email_service
     monkeypatch.setattr(email_service, "发送验证码邮件", lambda mail, code: _SENT.__setitem__(mail, code))
     with TestClient(app) as c:
         yield c

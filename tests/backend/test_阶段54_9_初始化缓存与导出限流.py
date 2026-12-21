@@ -28,7 +28,7 @@ if PROJECT_ROOT not in sys.path:
 
 def test_初始化用户表_同进程第二次跳过DDL(monkeypatch: pytest.MonkeyPatch, tmp_path):
     """E1 红→绿：patch 内部全量函数，同路径下第二次调用不再执行 DDL。"""
-    from repositories import user_repo
+    from 仓储 import 用户仓储 as user_repo
 
     调用次数: list = []
     _真实 = user_repo._初始化用户表全量
@@ -40,7 +40,7 @@ def test_初始化用户表_同进程第二次跳过DDL(monkeypatch: pytest.Monk
     monkeypatch.setattr(user_repo, "_初始化用户表全量", _计数)
     monkeypatch.setenv("DAA_SQLITE_PATH", str(tmp_path / "a.db"))
     # 对齐生产流：lifespan 先 初始化数据库() 建 users 表，首次 初始化用户表 只做迁移
-    from 后端_核心.存储.sqlite_repo import 初始化数据库
+    from 后端_核心.存储.SQLite仓储 import 初始化数据库
     初始化数据库()
     user_repo.初始化用户表()
     user_repo.初始化用户表()
@@ -50,7 +50,7 @@ def test_初始化用户表_同进程第二次跳过DDL(monkeypatch: pytest.Monk
 
 def test_初始化用户表_不同DB路径各自初始化(monkeypatch: pytest.MonkeyPatch, tmp_path):
     """E1 最大坑：缓存键必须绑 DB 路径——隔离测试每个 tmp_path 各自首次初始化。"""
-    from repositories import user_repo
+    from 仓储 import 用户仓储 as user_repo
 
     调用次数: list = []
     _真实 = user_repo._初始化用户表全量
@@ -60,7 +60,7 @@ def test_初始化用户表_不同DB路径各自初始化(monkeypatch: pytest.Mo
         _真实()
 
     monkeypatch.setattr(user_repo, "_初始化用户表全量", _计数)
-    from 后端_核心.存储.sqlite_repo import 初始化数据库
+    from 后端_核心.存储.SQLite仓储 import 初始化数据库
     monkeypatch.setenv("DAA_SQLITE_PATH", str(tmp_path / "a.db"))
     初始化数据库()
     user_repo.初始化用户表()
@@ -73,7 +73,7 @@ def test_初始化用户表_不同DB路径各自初始化(monkeypatch: pytest.Mo
 
 def test_初始化用户表_失败回退下次重试(monkeypatch: pytest.MonkeyPatch, tmp_path):
     """E1 失败回退：首次异常不缓存，第二次调用重试成功。"""
-    from repositories import user_repo
+    from 仓储 import 用户仓储 as user_repo
 
     调用次数: list = []
     _真实 = user_repo._初始化用户表全量
@@ -86,7 +86,7 @@ def test_初始化用户表_失败回退下次重试(monkeypatch: pytest.MonkeyP
 
     monkeypatch.setattr(user_repo, "_初始化用户表全量", _先失败后成功)
     monkeypatch.setenv("DAA_SQLITE_PATH", str(tmp_path / "c.db"))
-    from 后端_核心.存储.sqlite_repo import 初始化数据库
+    from 后端_核心.存储.SQLite仓储 import 初始化数据库
     初始化数据库()
     with pytest.raises(RuntimeError):
         user_repo.初始化用户表()  # 首次失败：异常向上抛、不缓存
@@ -97,7 +97,7 @@ def test_初始化用户表_失败回退下次重试(monkeypatch: pytest.MonkeyP
 
 def test_初始化报表表_同进程第二次跳过DDL(monkeypatch: pytest.MonkeyPatch, tmp_path):
     """E1 报表侧同理：patch 内部全量函数，同路径下第二次调用不再执行 DDL。"""
-    from repositories import report_repo
+    from 仓储 import 报表仓储 as report_repo
 
     调用次数: list = []
     _真实 = report_repo._初始化报表表全量
@@ -115,7 +115,7 @@ def test_初始化报表表_同进程第二次跳过DDL(monkeypatch: pytest.Monk
 
 def test_初始化报表表_不同DB路径各自初始化(monkeypatch: pytest.MonkeyPatch, tmp_path):
     """E1 报表侧：不同 DB 路径各自初始化。"""
-    from repositories import report_repo
+    from 仓储 import 报表仓储 as report_repo
 
     调用次数: list = []
     _真实 = report_repo._初始化报表表全量
@@ -141,11 +141,11 @@ _SENT_CODES: dict = {}
 def client(tmp_path_factory):
     tmp_dir = tmp_path_factory.mktemp("fix549_e2_export")
     os.environ["DAA_SQLITE_PATH"] = str(tmp_dir / "test.db")
-    from config import settings
+    from 配置 import 设置 as settings
     settings.EnvConfig.SQLITE_PATH = str(tmp_dir / "test.db")
     settings.EnvConfig.AUTH_ENABLED = True
 
-    from services import email_service
+    from 服务 import 邮件服务 as email_service
 
     def _fake_send(email: str, code: str) -> bool:
         _SENT_CODES[email] = code
@@ -155,7 +155,7 @@ def client(tmp_path_factory):
     email_service.发送验证码邮件 = _fake_send
     try:
         from fastapi.testclient import TestClient
-        from api.main import app
+        from 接口.入口 import app
         with TestClient(app) as c:
             yield c
     finally:
@@ -195,7 +195,7 @@ def _make_report(client, token) -> str:
 
 def test_导出信号量_占满后503_释放可恢复(client):
     """E2 红→绿：export 独立信号量——占满立即 503（业务文案），释放后可恢复 200。"""
-    from api.routes import reports as _routes
+    from 接口.路由 import 报表 as _routes
     token = _register(client, "exp_user1")
     rid = _make_report(client, token)
     headers = {"Authorization": f"Bearer {token}"}
@@ -216,7 +216,7 @@ def test_导出信号量_占满后503_释放可恢复(client):
 
 def test_批量导出_占满后503(client):
     """E2：export-all 同一信号量——占满立即 503。"""
-    from api.routes import reports as _routes
+    from 接口.路由 import 报表 as _routes
     token = _register(client, "exp_user2")
     _make_report(client, token)
     headers = {"Authorization": f"Bearer {token}"}

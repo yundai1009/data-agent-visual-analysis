@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""后端采集推断单元测试（services/tracking.py）。
+"""后端采集推断单元测试（服务/行为追踪.py）。
 
 覆盖目标
 ========
@@ -18,7 +18,7 @@ PROJECT_ROOT = str(Path(__file__).resolve().parent.parent)
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from services.tracking import 解析渠道与活动来源, 推断发起入口, 推断设备类型
+from 服务.行为追踪 import 解析渠道与活动来源, 推断发起入口, 推断设备类型
 
 
 # ── 设备类型 ──────────────────────────────────────────────

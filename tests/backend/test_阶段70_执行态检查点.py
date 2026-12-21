@@ -23,8 +23,8 @@ from typing import Any, Dict, List, Optional
 
 import pytest
 
-from 后端_核心.agent import llm_client as llm客户端_mod
-from 后端_核心.agent import orchestrator as 编排器_mod
+from 后端_核心.智能体 import LLM客户端 as llm客户端_mod
+from 后端_核心.智能体 import 编排器 as 编排器_mod
 
 
 # ── 夹具 ──────────────────────────────────────────────────────────────────────

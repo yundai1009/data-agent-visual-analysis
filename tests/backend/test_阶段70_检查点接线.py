@@ -32,10 +32,10 @@ PROJECT_ROOT = str(Path(__file__).resolve().parent.parent)
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from 后端_核心 import report_generator as generator
-from 后端_核心.agent import llm_client as llm客户端_mod
-from 后端_核心.agent import orchestrator as 编排器_mod
-from repositories import checkpoint_repo
+from 后端_核心 import 报表生成器 as generator
+from 后端_核心.智能体 import LLM客户端 as llm客户端_mod
+from 后端_核心.智能体 import 编排器 as 编排器_mod
+from 仓储 import 检查点仓储 as checkpoint_repo
 
 
 # ── 夹具 ──────────────────────────────────────────────────────────────────────

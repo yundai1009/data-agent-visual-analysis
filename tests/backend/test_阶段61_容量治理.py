@@ -19,8 +19,8 @@ from typing import Any, Dict, List, Tuple
 
 import pytest
 
-from config.settings import EnvConfig
-from 后端_核心.agent import memory
+from 配置.设置 import EnvConfig
+from 后端_核心.智能体 import 记忆 as memory
 
 
 # ═══════════════════════════════════════════════════════════════

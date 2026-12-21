@@ -6,9 +6,9 @@
 // 为什么默认是 sqlite + 演示模式（阶段九十回退，覆盖阶段八十七的 MySQL 默认）：
 //   阶段八十七按「用户要求」把默认库改成 MySQL，上线评审时确认这是把「开发方便」
 //   当成了「用户方便」——目标用户是不懂数据库的普通用户，本机没装 MySQL 时后端
-//   初始化数据库失败（api/main.py 只记 logger.error），界面照常显示但每个请求都挂。
+//   初始化数据库失败（接口/入口.py 只记 logger.error），界面照常显示但每个请求都挂。
 //   改回内置 SQLite 后零安装零配置即可用（文件落 %APPDATA%\数据分析Agent\data，
-//   main.js 显式设 DAA_SQLITE_PATH + cwd）；MySQL 保留为「多人共享/服务器部署」选项。
+//   主进程.js 显式设 DAA_SQLITE_PATH + cwd）；MySQL 保留为「多人共享/服务器部署」选项。
 //   真实认证仍是可选增强，不能变成前置条件。
 // 坑：API_PORT 与 PORT 都写同一个值——后端自检与 uvicorn 历史上读的键不统一，两个都写才能保证哪个生效结果都一样。
 // 坑：数据库模式缺省为 sqlite；仅当显式 模式==='mysql' 才注入 MYSQL_*（未知模式沿用默认 sqlite，校验在 配置模型.js 里做）。
@@ -36,7 +36,7 @@ function 构建后端环境(基础环境, 设置 = {}, 选项 = {}) {
   // 阶段七十五：前端产物路径显式注入。
   // 之前 frontend/dist 靠 extraResources 拷进安装包，每改一行前端都要重打整个包；
   // 现在开发模式直接指向仓库 dist（npm run build 后即生效），
-  // 打包模式由 main.js 传 resources 里的副本进来，自包含性不变。
+  // 打包模式由 主进程.js 传 resources 里的副本进来，自包含性不变。
   if (选项.前端目录 && String(选项.前端目录).trim() !== '') {
     env.FRONTEND_DIST = String(选项.前端目录);
   }

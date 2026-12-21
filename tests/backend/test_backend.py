@@ -12,7 +12,7 @@ if PROJECT_ROOT not in sys.path:
 
 import pytest
 
-from 后端_核心.存储 import backend
+from 后端_核心.存储 import 存储后端 as backend
 
 
 def test_占位符风格_sqlite是问号_mysql是百分号():
@@ -37,13 +37,13 @@ def test_转换SQL_mysql遇到字面问号报错():
 
 
 def test_当前后端_默认sqlite(monkeypatch):
-    from config import settings
+    from 配置 import 设置 as settings
     monkeypatch.setattr(settings.EnvConfig, "DB_BACKEND", "sqlite", raising=False)
     assert backend.当前后端() == "sqlite"
 
 
 def test_当前后端_可切换mysql(monkeypatch):
-    from config import settings
+    from 配置 import 设置 as settings
     monkeypatch.setattr(settings.EnvConfig, "DB_BACKEND", "mysql", raising=False)
     assert backend.当前后端() == "mysql"
 
@@ -95,9 +95,9 @@ def test_转换SQL_mysql混合占位符与字面问号报错():
 
 
 def test_当前后端_config导入ImportError回落sqlite(monkeypatch):
-    # config.settings 导入失败（ImportError）→ 仍安全回落默认后端 sqlite
+    # 配置.设置 导入失败（ImportError）→ 仍安全回落默认后端 sqlite
     import sys
-    monkeypatch.setitem(sys.modules, "config.settings", None)
+    monkeypatch.setitem(sys.modules, "配置.设置", None)
     assert backend.当前后端() == "sqlite"
 
 
@@ -111,6 +111,6 @@ def test_当前后端_非ImportError异常不再被吞(monkeypatch):
         def EnvConfig(self):
             raise RuntimeError("模拟读取DB_BACKEND失败")
 
-    monkeypatch.setitem(sys.modules, "config.settings", _坏配置("config.settings"))
+    monkeypatch.setitem(sys.modules, "配置.设置", _坏配置("配置.设置"))
     with pytest.raises(RuntimeError, match="模拟读取DB_BACKEND失败"):
         backend.当前后端()

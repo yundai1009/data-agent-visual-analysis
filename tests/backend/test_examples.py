@@ -21,7 +21,7 @@ from pathlib import Path
 import pytest
 from fastapi import HTTPException
 
-from api.routes import examples as ex
+from 接口.路由 import 示例数据 as ex
 
 示例表头 = "月份,地区,销售额,订单数,渠道,产品类别"
 样例内容 = "月份,地区,销售额\n2024-01,北京,12450\n"
@@ -125,8 +125,8 @@ def test_仓库内置示例文件必须在库():
 
 
 def test_导入示例数据_端到端落库且溯源指向可写副本(tmp_path, monkeypatch):
-    from config import settings
-    from 后端_核心.存储 import sqlite_repo as sr
+    from 配置 import 设置 as settings
+    from 后端_核心.存储 import SQLite仓储 as sr
 
     库 = tmp_path / "ex.db"
     monkeypatch.setenv("DAA_SQLITE_PATH", str(库))

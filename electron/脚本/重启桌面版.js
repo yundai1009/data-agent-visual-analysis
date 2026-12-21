@@ -15,7 +15,7 @@
 //   node 脚本/重启桌面版.js --push-only     # 只推，不重启（桌面版正开着且你不想关）
 //
 // 坑：不要用 taskkill /IM electron.exe —— 那会连带杀掉 VS Code 等所有 Electron 应用。
-// 这里按命令行里是否带本项目的 main.js 路径精确匹配，只杀自家进程。
+// 这里按命令行里是否带本项目的 主进程.js 路径精确匹配，只杀自家进程。
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
@@ -45,7 +45,7 @@ function 找桌面版进程() {
   if (process.platform !== 'win32') return [];
   const ps = spawnSync('powershell.exe', [
     '-NoProfile', '-Command',
-    "Get-CimInstance Win32_Process -Filter \"Name='electron.exe'\" | Where-Object { $_.CommandLine -like '*daa-desktop*' -or $_.CommandLine -like '*electron\\main.js*' } | Select-Object -ExpandProperty ProcessId",
+    "Get-CimInstance Win32_Process -Filter \"Name='electron.exe'\" | Where-Object { $_.CommandLine -like '*daa-desktop*' -or $_.CommandLine -like '*electron\\主进程.js*' } | Select-Object -ExpandProperty ProcessId",
   ], { encoding: 'utf-8' });
   const ids = String(ps.stdout || '')
     .split(/\r?\n/)
@@ -77,7 +77,7 @@ function 关掉桌面版() {
 }
 
 function 起桌面版() {
-  // 开发模式（electron .）走仓库 dist，不要求 dist-backend 存在（main.js 会用系统 Python 兜底）
+  // 开发模式（electron .）走仓库 dist，不要求 dist-backend 存在（主进程.js 会用系统 Python 兜底）
   const 子进程 = spawn(process.platform === 'win32' ? 'npx.cmd' : 'npx', ['electron', '.'], {
     cwd: electron目录,
     detached: true,

@@ -28,10 +28,10 @@ def tmp_repo(tmp_path_factory):
     """临时 SQLite：repositories 直接写库（不经 HTTP）。"""
     tmp_dir = tmp_path_factory.mktemp("followup_budget")
     os.environ["DAA_SQLITE_PATH"] = str(tmp_dir / "test.db")
-    from config import settings
+    from 配置 import 设置 as settings
     settings.EnvConfig.SQLITE_PATH = str(tmp_dir / "test.db")
-    from 后端_核心.存储.sqlite_repo import 初始化数据库
-    from repositories import report_repo
+    from 后端_核心.存储.SQLite仓储 import 初始化数据库
+    from 仓储 import 报表仓储 as report_repo
     初始化数据库()
     report_repo.初始化报表表()
     return report_repo
@@ -55,8 +55,8 @@ def _造报表(report_repo, user_id, title, 结论, prev_id=None):
 
 def _注入(report_repo, user_id, rid):
     """调用生产代码 _注入追问上下文，返回注入后的分析需求文本。"""
-    from api.contracts import ReportGenerateRequest
-    from api.routes.reports import _注入追问上下文
+    from 接口.契约 import ReportGenerateRequest
+    from 接口.路由.报表 import _注入追问上下文
     payload = ReportGenerateRequest(数据集ID="ds1", 分析需求="继续追问", 上一报表ID=rid)
     injected = _注入追问上下文(payload, {"user_id": user_id})
     return injected.分析需求

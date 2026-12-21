@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import pytest
 
-from scripts.eval_agent import DEFAULT_GOLDEN, 评测
+from 脚本.评测智能体 import DEFAULT_GOLDEN, 评测
 
 GOLDEN_KEYS = {"需求", "画像", "期望"}
 EXPECT_KEYS = {"图表类型", "x轴", "y轴", "聚合方式"}

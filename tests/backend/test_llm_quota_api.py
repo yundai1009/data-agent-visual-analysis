@@ -21,11 +21,11 @@ _SENT_CODES: dict = {}
 def client(tmp_path_factory):
     tmp_dir = tmp_path_factory.mktemp("quota_api")
     os.environ["DAA_SQLITE_PATH"] = str(tmp_dir / "test.db")
-    from config import settings
+    from 配置 import 设置 as settings
     settings.EnvConfig.SQLITE_PATH = str(tmp_dir / "test.db")
     settings.EnvConfig.AUTH_ENABLED = True
 
-    from services import email_service
+    from 服务 import 邮件服务 as email_service
 
     def _fake_send(email: str, code: str) -> bool:
         _SENT_CODES[email] = code
@@ -35,7 +35,7 @@ def client(tmp_path_factory):
     email_service.发送验证码邮件 = _fake_send
     try:
         from fastapi.testclient import TestClient
-        from api.main import app
+        from 接口.入口 import app
         with TestClient(app) as c:
             yield c
     finally:
@@ -72,10 +72,10 @@ def _生成载荷(ds_id):
 def test_共享Key超限_返回429且不生成报表(client):
     token = _注册(client, "quota1")
     ds_id = _上传数据集(client, token)
-    with mock.patch("services.llm_quota.检查LLM配额", side_effect=__import__(
-            "services.llm_quota", fromlist=["QuotaExceeded"]).QuotaExceeded(
+    with mock.patch("服务.LLM配额.检查LLM配额", side_effect=__import__(
+            "服务.LLM配额", fromlist=["QuotaExceeded"]).QuotaExceeded(
             "已达今日 LLM 用量上限（1000000 / 1000000 token），请明天再试，或使用自己的 API Key（BYOK）"
-    )) as 检查, mock.patch("api.routes.reports._单Agent报表") as 生成:
+    )) as 检查, mock.patch("接口.路由.报表._单Agent报表") as 生成:
         resp = client.post(
             "/reports/generate",
             headers={"Authorization": f"Bearer {token}"},
@@ -107,8 +107,8 @@ def test_BYOK请求头_豁免配额(client):
         "报表数据": [], "数据画像": {}, "Agent Trace": [], "意图来源": "LLM",
         "推荐说明": {}, "风险提示": [], "导出数据": {}, "结论": "",
     }
-    with mock.patch("services.llm_quota.检查LLM配额") as 检查, \
-            mock.patch("api.routes.reports._单Agent报表", return_value=假报表) as 生成:
+    with mock.patch("服务.LLM配额.检查LLM配额") as 检查, \
+            mock.patch("接口.路由.报表._单Agent报表", return_value=假报表) as 生成:
         resp = client.post(
             "/reports/generate",
             headers={"Authorization": f"Bearer {token}", "x-llm-api-key": "sk-user-own"},
@@ -130,8 +130,8 @@ def test_重放报表_同样受配额限制(client):
     assert gen.status_code == 200, gen.text
     报表ID = gen.json()["报表ID"]
 
-    with mock.patch("services.llm_quota.检查LLM配额", side_effect=__import__(
-            "services.llm_quota", fromlist=["QuotaExceeded"]).QuotaExceeded("已达今日分析次数上限")):
+    with mock.patch("服务.LLM配额.检查LLM配额", side_effect=__import__(
+            "服务.LLM配额", fromlist=["QuotaExceeded"]).QuotaExceeded("已达今日分析次数上限")):
         resp = client.post(
             f"/reports/{报表ID}/replay",
             headers={"Authorization": f"Bearer {token}"},

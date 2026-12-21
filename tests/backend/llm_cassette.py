@@ -3,7 +3,7 @@
 
 为什么自研而不是 vcrpy（阶段 50）
 - 项目原则：依赖轻、可讲解（同「为什么不用 langchain」的叙事；
-  见 后端_核心/agent/llm_client.py 顶部注）；
+  见 后端_核心/智能体/LLM客户端.py 顶部注）；
 - 本项目仅需拦 ``requests.post`` 这一个点，核心逻辑不到 60 行；
 - JSON cassette 只存 url + 请求体 + 响应体，headers（含 Authorization）永不落盘——
   天然无密钥泄露面；vcrpy 默认连 headers 一起存，需额外配置过滤。
@@ -20,7 +20,7 @@
 录制（真实 Key，用户本机）：
     LLM_VCR_RECORD=1 python -m pytest tests/backend/test_llm_vcr.py
 黄金样本（无 Key，CI 可离线跑）：
-    python scripts/generate_llm_goldens.py
+    python 脚本/生成LLM黄金样本.py
 """
 
 from __future__ import annotations
@@ -101,7 +101,7 @@ class LLMCassette:
                     f"cassette 缺失：tests/cassettes/{self.scenario}/{fp}.json\n"
                     f"请用真实 Key 录制：LLM_VCR_RECORD=1 python -m pytest "
                     f"tests/backend/test_llm_vcr.py\n"
-                    f"或生成黄金样本：python scripts/generate_llm_goldens.py"
+                    f"或生成黄金样本：python 脚本/生成LLM黄金样本.py"
                 )
 
             # ── 录制分支 ──

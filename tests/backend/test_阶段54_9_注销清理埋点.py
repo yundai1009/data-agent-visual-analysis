@@ -34,11 +34,11 @@ _应清空表 = [
 def client(tmp_path_factory):
     tmp_dir = tmp_path_factory.mktemp("fix549_e4_del")
     os.environ["DAA_SQLITE_PATH"] = str(tmp_dir / "test.db")
-    from config import settings
+    from 配置 import 设置 as settings
     settings.EnvConfig.SQLITE_PATH = str(tmp_dir / "test.db")
     settings.EnvConfig.AUTH_ENABLED = True
 
-    from services import email_service
+    from 服务 import 邮件服务 as email_service
 
     def _fake_send(email: str, code: str) -> bool:
         _SENT_CODES[email] = code
@@ -48,7 +48,7 @@ def client(tmp_path_factory):
     email_service.发送验证码邮件 = _fake_send
     try:
         from fastapi.testclient import TestClient
-        from api.main import app
+        from 接口.入口 import app
         with TestClient(app) as c:
             yield c
     finally:
@@ -89,7 +89,7 @@ def _生成报表(client, token):
 
 def _造全量业务数据(client, token, user_id):
     """把 8 张待清表全部造出至少 1 行该用户数据。"""
-    from repositories import event_repo, favorite_repo, schedule_repo, template_repo, usage_repo
+    from 仓储 import 事件仓储 as event_repo, 收藏仓储 as favorite_repo, 定时任务仓储 as schedule_repo, 模板仓储 as template_repo, 用量仓储 as usage_repo
 
     rid = _生成报表(client, token)
     favorite_repo.切换收藏(user_id, rid)                     # favorites
@@ -110,7 +110,7 @@ def _该用户行数(user_id, table) -> int:
 
 def test_注销后_8张含user_id表全部清零(client):
     """E4 红→绿：注销后 event_*/favorites/llm_usage/report_templates/scheduled_jobs 全清零。"""
-    from repositories import user_repo
+    from 仓储 import 用户仓储 as user_repo
     token = _注册登录(client, "e4user")
     user_id = user_repo.按用户名查询("e4user")["user_id"]
     _造全量业务数据(client, token, user_id)
@@ -133,7 +133,7 @@ def test_注销后_8张含user_id表全部清零(client):
 
 def test_注销_他人埋点数据不受影响(client):
     """E4：只删本人，他人 event_gen 行保留（删除键 user_id 精准）。"""
-    from repositories import event_repo, user_repo
+    from 仓储 import 事件仓储 as event_repo, 用户仓储 as user_repo
     token_a = _注册登录(client, "e4a")
     user_a = user_repo.按用户名查询("e4a")["user_id"]
     _生成报表(client, token_a)  # user_a 的 event_gen 行

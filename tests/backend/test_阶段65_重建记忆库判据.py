@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""阶段 65：`scripts/重建记忆库.py` 的判据必须是**指纹**，不是条数（缺陷 F5/F6）。
+"""阶段 65：`脚本/重建记忆库.py` 的判据必须是**指纹**，不是条数（缺陷 F5/F6）。
 
-这两个缺陷都是拿真机自检（`scripts/自检记忆库.py`）跑出来的，不是代码走查想出来的。
+这两个缺陷都是拿真机自检（`脚本/自检记忆库.py`）跑出来的，不是代码走查想出来的。
 现场是同一条死链：
 
     阶段 63 撞出 F1：`.env` 三项 `LLM_EMBEDDING_*` 都没配，`embed_text()` 回落成
@@ -30,8 +30,8 @@ import sys
 
 import pytest
 
-import scripts.重建记忆库 as 脚本
-from 后端_核心.agent import memory
+import 脚本.重建记忆库 as 脚本
+from 后端_核心.智能体 import 记忆 as memory
 
 当前端点 = "https://example.invalid/v1"
 当前模型 = "embedding-3"

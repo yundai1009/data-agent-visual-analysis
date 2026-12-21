@@ -11,8 +11,8 @@ from typing import Any, Dict
 
 import pytest
 
-from 后端_核心.agent import orchestrator as 编排器_mod
-from 后端_核心.agent import llm_client as llm客户端_mod
+from 后端_核心.智能体 import 编排器 as 编排器_mod
+from 后端_核心.智能体 import LLM客户端 as llm客户端_mod
 
 
 @pytest.fixture(autouse=True)

@@ -29,11 +29,11 @@ _SENT: dict = {}
 def client(tmp_path_factory):
     tmp_dir = tmp_path_factory.mktemp("v1_acceptance")
     os.environ["DAA_SQLITE_PATH"] = str(tmp_dir / "test.db")
-    from config import settings
+    from 配置 import 设置 as settings
     settings.EnvConfig.SQLITE_PATH = str(tmp_dir / "test.db")
     settings.EnvConfig.AUTH_ENABLED = True
 
-    from services import email_service
+    from 服务 import 邮件服务 as email_service
 
     def _fake_send(email: str, code: str) -> bool:
         _SENT[email] = code
@@ -43,7 +43,7 @@ def client(tmp_path_factory):
     email_service.发送验证码邮件 = _fake_send
     try:
         from fastapi.testclient import TestClient
-        from api.main import app
+        from 接口.入口 import app
         with TestClient(app) as c:
             yield c
     finally:
@@ -196,7 +196,7 @@ def test_验收52_黄金样本30条_命中率不低于90(client):
 @pytest.fixture(autouse=True)
 def _清空分享限频():
     """每个用例前清空模块级 _pwd_fails，避免跨用例污染（限频是进程内固定窗口）。"""
-    from api.routes import shares as _shares
+    from 接口.路由 import 分享 as _shares
     _shares._pwd_fails.clear()
     yield
     _shares._pwd_fails.clear()

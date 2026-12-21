@@ -14,7 +14,7 @@ import os
 
 import pytest
 
-from api import main
+from 接口 import 入口 as main
 
 
 @pytest.fixture(autouse=True)

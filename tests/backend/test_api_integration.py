@@ -45,11 +45,11 @@ def client(tmp_path_factory):
     """TestClient + 临时 SQLite + 验证码捕获。"""
     tmp_dir = tmp_path_factory.mktemp("api_test")
     os.environ["DAA_SQLITE_PATH"] = str(tmp_dir / "test.db")
-    from config import settings
+    from 配置 import 设置 as settings
     settings.EnvConfig.SQLITE_PATH = str(tmp_dir / "test.db")
     settings.EnvConfig.AUTH_ENABLED = True
 
-    from services import email_service
+    from 服务 import 邮件服务 as email_service
 
     def _fake_send(email: str, code: str) -> bool:
         _SENT_CODES[email] = code
@@ -59,7 +59,7 @@ def client(tmp_path_factory):
     email_service.发送验证码邮件 = _fake_send
     try:
         from fastapi.testclient import TestClient
-        from api.main import app
+        from 接口.入口 import app
         with TestClient(app) as c:
             yield c
     finally:
@@ -168,7 +168,7 @@ def test_验证码错误_400(client):
 
 
 def test_验证码过期_400(client):
-    from repositories import email_code_repo
+    from 仓储 import 邮箱验证码仓储 as email_code_repo
     email = "expired_code@test.com"
     _send_and_get_code(client, email)
     # 直接把过期时间改为过去，模拟验证码过期
@@ -446,7 +446,7 @@ def test_字段模板不误设分组(client):
 
 def test_BYOK用户Key优先于服务端(client):
     """服务端 Key 为占位符时，用户传 X-LLM-API-Key 仍能启用 LLM，且用用户 Key。"""
-    import 后端_核心.agent.orchestrator as orc_mod
+    import 后端_核心.智能体.编排器 as orc_mod
     captured = {}
     orig_cc = orc_mod.chat_completion
 
@@ -475,8 +475,8 @@ def test_BYOK用户Key优先于服务端(client):
 
 def test_BYOK不填Key回退服务端(client):
     """不带 X-LLM-API-Key → 用服务端 Key（模拟服务端已配真 Key）。"""
-    import 后端_核心.agent.orchestrator as orc_mod
-    from config.settings import EnvConfig
+    import 后端_核心.智能体.编排器 as orc_mod
+    from 配置.设置 import EnvConfig
     captured = {}
     orig_cc = orc_mod.chat_completion
     orig_key = EnvConfig.LLM_API_KEY
@@ -612,9 +612,9 @@ def test_报表追问链路(client):
     assert r3.status_code == 404
 
     # 上下文注入：上一报表摘要已拼进 分析需求
-    from api.contracts import ReportGenerateRequest
-    from api.routes.reports import _注入追问上下文
-    from services import auth_service
+    from 接口.契约 import ReportGenerateRequest
+    from 接口.路由.报表 import _注入追问上下文
+    from 服务 import 认证服务 as auth_service
     payload = ReportGenerateRequest(数据集ID=did, 分析需求="按月份对比呢？", 上一报表ID=rid1)
     user = {"user_id": auth_service.verify_access_token(tok)["sub"]}
     injected = _注入追问上下文(payload, user)
@@ -635,7 +635,7 @@ def test_报表追问链路(client):
     r3 = client.post("/reports/generate", json={"数据集ID": did, "分析需求": "再按月份呢？", "上一报表ID": rid2}, headers=h)
     assert r3.status_code == 200
     rid3 = r3.json()["报表ID"]
-    from api.contracts import ReportGenerateRequest
+    from 接口.契约 import ReportGenerateRequest
     p3 = ReportGenerateRequest(数据集ID=did, 分析需求="继续", 上一报表ID=rid3)
     inj3 = _注入追问上下文(p3, user)
     assert "第 1 轮" in inj3.分析需求 and "第 2 轮" in inj3.分析需求, "多轮回溯应含前两轮摘要"
@@ -819,7 +819,7 @@ def test_管理后台统计与权限(client):
 
 def test_报表分享链接(client):
     """分享：创建（时效）→ 匿名只读访问 → 列表 → 跨用户 404 → 撤销 → 过期 404。"""
-    from services import auth_service
+    from 服务 import 认证服务 as auth_service
     tok = _register(client, "sharer1")
     did = _did(_upload(client, tok).json())
     h = {"Authorization": f"Bearer {tok}"}
@@ -859,12 +859,12 @@ def test_报表分享链接(client):
     assert client.get(link).status_code == 200
 
     # 过期：插入分享后把 expires_at 改到过去，匿名访问 404
-    from repositories import share_repo
+    from 仓储 import 分享仓储 as share_repo
     user_id = auth_service.verify_access_token(tok)["sub"]
     info = share_repo.创建分享(user_id, rid, 24)
     from datetime import datetime, timedelta, timezone
     past = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
-    from 后端_核心.存储.sqlite_repo import _get_conn, _write_lock
+    from 后端_核心.存储.SQLite仓储 import _get_conn, _write_lock
     with _write_lock, _get_conn() as conn:
         conn.execute("UPDATE share_links SET expires_at = ? WHERE share_id = ?", (past, info["share_id"]))
     assert client.get(f"/share-data/{info['share_id']}").status_code == 404
@@ -1004,7 +1004,7 @@ def test_账号key_空值400(client):
 
 def test_账号key_报表生成自动回退(client):
     """无 X-LLM-API-Key 请求头时，报表生成自动使用账号绑定的 key。"""
-    import 后端_核心.agent.orchestrator as orc_mod
+    import 后端_核心.智能体.编排器 as orc_mod
     captured = {}
     orig_cc = orc_mod.chat_completion
 
@@ -1030,7 +1030,7 @@ def test_账号key_报表生成自动回退(client):
 
 def test_账号key_请求头优先于账号(client):
     """显式 X-LLM-API-Key 优先于账号绑定的 key。"""
-    import 后端_核心.agent.orchestrator as orc_mod
+    import 后端_核心.智能体.编排器 as orc_mod
     captured = {}
     orig_cc = orc_mod.chat_completion
 
@@ -1055,7 +1055,7 @@ def test_账号key_请求头优先于账号(client):
 
 def test_账号key_清除与用户隔离(client):
     """DELETE 清除后回退服务端；A 的 key 不影响 B。"""
-    import 后端_核心.agent.orchestrator as orc_mod
+    import 后端_核心.智能体.编排器 as orc_mod
     captured = {}
     orig_cc = orc_mod.chat_completion
 
@@ -1102,7 +1102,7 @@ def test_工作时间占比_自动选中时间字段(client):
 def test_数据画像摘要_含字段示例值():
     """治本：喂给 LLM 的画像摘要必须含字段真实示例值（LLM 据此理解字段语义）。"""
     import pandas as pd
-    from 后端_核心.agent.executors import _可读画像摘要
+    from 后端_核心.智能体.执行器 import _可读画像摘要
     df = pd.DataFrame({"地点": ["武汉", "上海", "北京"], "工作时间": [8, 10, 6], "职位ID": [101, 102, 103]})
     画像 = {
         "行数": 3, "列数": 3,
@@ -1139,8 +1139,8 @@ def test_工作经验占比_优先经验字段而非时间(client):
 
 def test_LLM失败原因_透传到报表(client):
     """LLM 调用失败（如 402 欠费）时，报表响应必须带 LLM失败原因，前端可明示。"""
-    import 后端_核心.agent.llm_client as llm_mod
-    import 后端_核心.agent.orchestrator as orc_mod
+    import 后端_核心.智能体.LLM客户端 as llm_mod
+    import 后端_核心.智能体.编排器 as orc_mod
     orig_cc = orc_mod.chat_completion
 
     def fake_chat(messages, **kw):
@@ -1199,7 +1199,7 @@ def test_自定义供应商_保存列表删除(client):
 
 def test_自定义供应商_生成报表不报400(client):
     """使用自定义供应商生成报表：不再因"不支持的 provider"报 400。"""
-    import 后端_核心.agent.orchestrator as orc_mod
+    import 后端_核心.智能体.编排器 as orc_mod
     orig_cc = orc_mod.chat_completion
     orc_mod.chat_completion = lambda messages, **kw: None  # LLM 失败降级规则
     try:
@@ -1550,8 +1550,8 @@ def test_F_不能封禁管理员(client):
     admin_tok = _admin_token(client)
     h = {"Authorization": f"Bearer {admin_tok}"}
     # 创建第二个 admin（直接用仓储层，模拟种子管理员以外的管理员）
-    from repositories import user_repo
-    from services.auth_service import hash_password
+    from 仓储 import 用户仓储 as user_repo
+    from 服务.认证服务 import hash_password
     user_repo.创建用户("admin2", hash_password("adminpass"), role="admin")
     r = client.post("/auth/login", json={"username": "admin2", "password": "adminpass"})
     assert r.status_code == 200, r.text

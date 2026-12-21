@@ -30,7 +30,7 @@ os.environ["AUTH_ENABLED"] = "true"
 os.environ["JWT_SECRET_KEY"] = "test-secret-0123456789abcdef0123456789abcdef"
 os.environ["SEED_ADMIN_PASSWORD"] = "test-admin-password"
 
-from 后端_核心.report_generator import _聚合数据
+from 后端_核心.报表生成器 import _聚合数据
 
 _SENT_CODES: dict = {}
 
@@ -40,11 +40,11 @@ def client(tmp_path_factory):
     """TestClient + 临时 SQLite + 验证码捕获（与 test_修复导出注入 同模式）。"""
     tmp_dir = tmp_path_factory.mktemp("fix_missing_bucket")
     os.environ["DAA_SQLITE_PATH"] = str(tmp_dir / "test.db")
-    from config import settings
+    from 配置 import 设置 as settings
     settings.EnvConfig.SQLITE_PATH = str(tmp_dir / "test.db")
     settings.EnvConfig.AUTH_ENABLED = True
 
-    from services import email_service
+    from 服务 import 邮件服务 as email_service
 
     def _fake_send(email: str, code: str) -> bool:
         _SENT_CODES[email] = code
@@ -54,7 +54,7 @@ def client(tmp_path_factory):
     email_service.发送验证码邮件 = _fake_send
     try:
         from fastapi.testclient import TestClient
-        from api.main import app
+        from 接口.入口 import app
         with TestClient(app) as c:
             yield c
     finally:

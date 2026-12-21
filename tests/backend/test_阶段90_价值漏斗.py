@@ -17,7 +17,7 @@ def 隔离库(tmp_path, monkeypatch):
     """独立临时 SQLite（照 test_阶段77 的写法），不复用真实 daa 库。"""
     db = str(tmp_path / "t90_funnel.db")
     monkeypatch.setenv("DAA_SQLITE_PATH", db)
-    from config import settings
+    from 配置 import 设置 as settings
     monkeypatch.setattr(settings.EnvConfig, "SQLITE_PATH", db)
     monkeypatch.setattr(settings.EnvConfig, "AUTH_ENABLED", True)
     # 先建全量表，否则 user_repo 的 _ensure_status_column 在空库 ALTER 会报 no such table
@@ -27,7 +27,7 @@ def 隔离库(tmp_path, monkeypatch):
 
 
 def _建用户(前缀: str) -> dict:
-    from repositories import user_repo
+    from 仓储 import 用户仓储 as user_repo
     return user_repo.创建用户(f"{前缀}_{uuid.uuid4().hex[:6]}", "x" * 32, "analyst")
 
 
@@ -35,7 +35,7 @@ def _建报表(user_id: str, 标题: str, created_at: str) -> None:
     """直接插 reports 行（要精确控制 created_at，绕开 保存报表 的 now）。"""
     import json
     from 后端_核心.存储.连接 import _get_conn
-    from repositories import report_repo
+    from 仓储 import 报表仓储 as report_repo
     report_repo.初始化报表表()
     with _get_conn() as conn:
         conn.execute(
@@ -61,7 +61,7 @@ def _建数据集(user_id: str, 名称: str) -> None:
 
 
 def test_价值漏斗_跨天报表计回访且转化率正确(隔离库):
-    from repositories import admin_repo
+    from 仓储 import 管理仓储 as admin_repo
 
     u1 = _建用户("漏斗跨天")
     u2 = _建用户("漏斗同日")
@@ -91,7 +91,7 @@ def test_价值漏斗_跨天报表计回访且转化率正确(隔离库):
 
 def test_价值漏斗_同日报表不算回访(隔离库):
     """构造只有一个用户、且该用户报表全在同一天 → 回访必为 0。"""
-    from repositories import admin_repo
+    from 仓储 import 管理仓储 as admin_repo
 
     u = _建用户("漏斗单日")
     now = datetime.now(timezone.utc)
@@ -105,7 +105,7 @@ def test_价值漏斗_同日报表不算回访(隔离库):
 
 def test_价值漏斗_空库不除零(隔离库):
     """全员为 0 时转化率必须回 0.0，不能 ZeroDivisionError。"""
-    from repositories import admin_repo
+    from 仓储 import 管理仓储 as admin_repo
 
     res = admin_repo.价值漏斗()
     for s in res["漏斗"]:

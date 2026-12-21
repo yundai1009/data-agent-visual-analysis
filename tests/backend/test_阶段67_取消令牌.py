@@ -2,7 +2,7 @@
 """阶段六十七 · 编排器取消令牌：客户端断开后不再发起后续 LLM 调用。
 
 背景（这是缺陷，不是需求）：
-  SSE 流式分析的 worker 是 daemon 线程（api/routes/reports.py 的 generate_report_stream），
+  SSE 流式分析的 worker 是 daemon 线程（接口/路由/报表.py 的 generate_report_stream），
   客户端断开/关页面后没有任何停止条件，仍会把 3 轮 ReAct 全部跑完。
   阶段六十二 真机实测：单轮 LLM 调用 10.94 秒，用户在这 10 秒里关页面，
   请求照样发出、Token 照样烧完。
@@ -22,10 +22,10 @@ from typing import Any, Dict, List, Optional
 
 import pytest
 
-from 后端_核心.agent import llm_client as llm客户端_mod
-from 后端_核心.agent import orchestrator as 编排器_mod
-from 后端_核心.agent import multi_agent as 多智能体_mod
-from 后端_核心.agent.trace import TraceRecorder
+from 后端_核心.智能体 import LLM客户端 as llm客户端_mod
+from 后端_核心.智能体 import 编排器 as 编排器_mod
+from 后端_核心.智能体 import 多智能体 as 多智能体_mod
+from 后端_核心.智能体.追踪 import TraceRecorder
 
 
 # ── 夹具 ──────────────────────────────────────────────────────────────────────
@@ -188,7 +188,7 @@ def test_取消后不写长期记忆(画像, llm桩):
     记忆库是 few-shot 的事实来源，灌进规则版本会污染后续检索质量。
     """
     保存: List[Any] = []
-    import 后端_核心.agent.orchestrator as _编排器
+    import 后端_核心.智能体.编排器 as _编排器
     原始保存 = _编排器.保存记忆
     _编排器.保存记忆 = lambda *a, **k: 保存.append(a)
     try:
@@ -253,8 +253,8 @@ def test_流式生成把令牌交给worker且生成器关闭即置位(monkeypatc
     时 finally 置位。Starlette 在客户端断开时关闭 body_iterator，
     GeneratorExit 会走到 finally——这正是取消的唯一触发源。
     """
-    import api.routes.reports as 路由_mod
-    from api.contracts import ReportGenerateRequest
+    import 接口.路由.报表 as 路由_mod
+    from 接口.契约 import ReportGenerateRequest
 
     已进worker = threading.Event()
     捕获: Dict[str, Any] = {}

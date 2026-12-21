@@ -6,7 +6,7 @@
 ② 自动生成的图表标题概括不了图表内容。
 
 对应两处改动：
-- ① 前端 `frontend/src/components/EChartsChart.jsx` 的标签默认开启（由
+- ① 前端 `frontend/src/组件/图表组件.jsx` 的标签默认开启（由
   `EChartsChart.test.jsx` 覆盖，本文件不重复）。
 - ② 后端 `_生成图表标题`（本文件覆盖）——它产出的是**子标题**：
   标题继续是用户原话（`chart_config["标题"]` 契约不变，四处既有断言锁死），
@@ -27,7 +27,7 @@ import pytest
 if str(仓库) not in sys.path:
     sys.path.insert(0, str(仓库))
 
-from 后端_核心.report_generator import _生成图表标题  # noqa: E402
+from 后端_核心.报表生成器 import _生成图表标题  # noqa: E402
 
 
 数据 = pd.DataFrame({

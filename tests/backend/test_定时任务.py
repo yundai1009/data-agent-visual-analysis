@@ -27,13 +27,13 @@ _SENT_CODES: dict = {}
 def client(tmp_path_factory):
     tmp_dir = tmp_path_factory.mktemp("schedule_test")
     os.environ["DAA_SQLITE_PATH"] = str(tmp_dir / "test.db")
-    from config import settings
+    from 配置 import 设置 as settings
     settings.EnvConfig.SQLITE_PATH = str(tmp_dir / "test.db")
     settings.EnvConfig.AUTH_ENABLED = True
-    from 后端_核心.存储.sqlite_repo import 初始化数据库
+    from 后端_核心.存储.SQLite仓储 import 初始化数据库
     初始化数据库()
 
-    from services import email_service
+    from 服务 import 邮件服务 as email_service
 
     def _fake_send(email: str, code: str) -> bool:
         _SENT_CODES[email] = code
@@ -43,7 +43,7 @@ def client(tmp_path_factory):
     email_service.发送验证码邮件 = _fake_send
     try:
         from fastapi.testclient import TestClient
-        from api.main import app
+        from 接口.入口 import app
         with TestClient(app) as c:
             yield c
     finally:
@@ -84,28 +84,28 @@ def _setup_template(client, token) -> str:
 
 class TestCron匹配:
     def test_每分钟(self):
-        from services.scheduler import cron匹配
+        from 服务.调度器 import cron匹配
         assert cron匹配("* * * * *", datetime(2026, 1, 1, 10, 30))
         assert cron匹配("* * * * *", datetime(2026, 6, 15, 23, 59))
 
     def test_固定值(self):
-        from services.scheduler import cron匹配
+        from 服务.调度器 import cron匹配
         assert cron匹配("15 9 * * *", datetime(2026, 1, 1, 9, 15))
         assert not cron匹配("15 9 * * *", datetime(2026, 1, 1, 9, 16))
 
     def test_列表与范围(self):
-        from services.scheduler import cron匹配
+        from 服务.调度器 import cron匹配
         assert cron匹配("0,30 * * * *", datetime(2026, 1, 1, 10, 30))
         assert cron匹配("0 9-11 * * *", datetime(2026, 1, 1, 10, 0))
         assert not cron匹配("0 9-11 * * *", datetime(2026, 1, 1, 12, 0))
 
     def test_步进(self):
-        from services.scheduler import cron匹配
+        from 服务.调度器 import cron匹配
         assert cron匹配("*/15 * * * *", datetime(2026, 1, 1, 10, 45))
         assert not cron匹配("*/15 * * * *", datetime(2026, 1, 1, 10, 50))
 
     def test_周字段归一化(self):
-        from services.scheduler import cron匹配
+        from 服务.调度器 import cron匹配
         # 2026-08-10 是周一 → cron 周 1 命中；周 0（周日）不命中
         monday = datetime(2026, 8, 10, 9, 0)
         sunday = datetime(2026, 8, 16, 9, 0)
@@ -114,12 +114,12 @@ class TestCron匹配:
         assert cron匹配("0 9 * * 0", sunday)
 
     def test_非法表达式(self):
-        from services.scheduler import cron匹配
+        from 服务.调度器 import cron匹配
         assert not cron匹配("0 9 * *")  # 4 字段
         assert not cron匹配("a b c d e")  # 非数字
 
     def test_下次执行时间(self):
-        from services.scheduler import 下次执行时间
+        from 服务.调度器 import 下次执行时间
         nxt = 下次执行时间("30 9 * * *", datetime(2026, 8, 10, 9, 0))
         assert nxt == "2026-08-10T09:30:00"
 
@@ -189,12 +189,12 @@ class Test执行作业:
         r = client.post("/schedules", json={"模板ID": tid, "cron": "0 9 * * 1"}, headers=h)
         jid = r.json()["任务ID"]
 
-        from repositories import schedule_repo
+        from 仓储 import 定时任务仓储 as schedule_repo
         # 用"查启用的任务"拿到含 用户ID 的作业视图（模拟调度线程的输入）
         jobs = schedule_repo.查启用的任务()
         job_view = next(j for j in jobs if j["任务ID"] == jid)
 
-        from services.scheduler import 执行作业
+        from 服务.调度器 import 执行作业
         result = 执行作业(job_view)
         assert result == "ok"
 
@@ -216,10 +216,10 @@ class Test执行作业:
         jid = r.json()["任务ID"]
         assert client.delete(f"/templates/{tid}", headers=h).status_code == 200
 
-        from repositories import schedule_repo
+        from 仓储 import 定时任务仓储 as schedule_repo
         job_view = next(j for j in schedule_repo.查启用的任务() if j["任务ID"] == jid)
 
-        from services.scheduler import 执行作业
+        from 服务.调度器 import 执行作业
         result = 执行作业(job_view)
         assert result != "ok"  # 模板不存在 → 返回失败原因，不抛异常
         fresh = schedule_repo.读取任务(job_view["用户ID"], jid)
