@@ -14,8 +14,8 @@ from PyInstaller.config import CONF
 from PyInstaller.utils.hooks import collect_submodules, collect_all, collect_data_files
 
 # 关键：collect_submodules 在 spec 顶部执行，用的是「运行 PyInstaller 的进程」的
-# sys.path，而不是 Analysis 的 pathex——若仓库根不在 sys.path，collect_submodules('api')
-# 静默返回空列表，项目代码整体漏打包（实测 exe 启动报 No module named 'api'）。
+# sys.path，而不是 Analysis 的 pathex——若仓库根不在 sys.path，collect_submodules('接口')
+# 静默返回空列表，项目代码整体漏打包（实测 exe 启动报 No module named '接口'）。
 import sys as _sys
 仓库根 = Path.cwd().parent  # spec 在 electron/ 下执行 → parent = 仓库根
 if str(仓库根) not in _sys.path:
@@ -64,7 +64,7 @@ for _pkg in ("接口", "配置", "仓储", "服务", "后端_核心"):
 
 a = Analysis(
     [str(项目根 / "构建后端" / "后端入口.py")],
-    pathex=[str(项目根.parent)],  # 项目根（含 api/config/repositories/后端_核心）
+    pathex=[str(项目根.parent)],  # 项目根（含 接口/配置/仓储/服务/后端_核心）
     binaries=_pkgres_binaries + _setuptools_binaries + _numpy_binaries + [],
     datas=_pkgres_datas + _setuptools_datas + _numpy_datas + _rfc3987_datas + [
         (str(项目根.parent / "配置" / "供应商.toml"), "配置"),

@@ -3,7 +3,7 @@
 自启动后端（临时 SQLite + frontend/dist-demo），headless Chromium 走完整用户链路：
 首页 → 上传数据集 → 生成报表（等待追问条出现）→ 报表页（图表/分享/重放按钮）→
 创建分享链接 → 新标签页匿名访问分享页 → 图表看板页。
-任意环节失败退出码 1；截图存 scripts/.smoke/。
+任意环节失败退出码 1；截图存 脚本/.smoke/。
 """
 import os
 import subprocess

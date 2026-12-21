@@ -26,7 +26,7 @@ def _项目根() -> Path:
 
 
 def main() -> None:
-    # 让 api/config/repositories/后端_核心 可导入
+    # 让 接口/配置/仓储/服务/后端_核心 可导入
     根 = _项目根()
     if str(根) not in sys.path:
         sys.path.insert(0, str(根))

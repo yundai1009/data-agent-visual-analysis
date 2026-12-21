@@ -22,7 +22,7 @@ import argparse
 import sys
 from pathlib import Path
 
-# 项目根目录（脚本位于 scripts/ 下）
+# 项目根目录（脚本位于 脚本/ 下）
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 

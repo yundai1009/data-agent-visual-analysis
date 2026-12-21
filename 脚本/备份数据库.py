@@ -22,7 +22,7 @@ from datetime import datetime
 from pathlib import Path
 
 # 【C-1 修复】standalone 运行时 sys.path 注入：python 脚本/备份数据库.py 时
-# sys.path[0] 是 scripts/，不加这段无法 import 后端_核心（与 迁移SQLite到MySQL.py 同款惯例）。
+# sys.path[0] 是 脚本/，不加这段无法 import 后端_核心（与 迁移SQLite到MySQL.py 同款惯例）。
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))

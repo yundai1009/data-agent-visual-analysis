@@ -35,7 +35,7 @@ let 全局端口 = 8000;
  *  优先 py -3（Windows launcher，装过多版本 Python 时不会串到 Python 2），回落 python。
  *  打包版永远走 daa-backend.exe，不会用到这条路径（用户机器上未必有 Python）。 */
 function 后端兜底命令() {
-  return ['py', '-3', '-m', 'uvicorn', 'api.main:app', '--host', '127.0.0.1', '--port', String(全局端口)];
+  return ['py', '-3', '-m', 'uvicorn', '接口.入口:app', '--host', '127.0.0.1', '--port', String(全局端口)];
 }
 
 /** 找到打包进 extraResources 的后端可执行文件；开发模式（electron .）下不存在则返回 null，
