@@ -6,4 +6,7 @@ release/
 # PyInstaller 工作目录（151MB 中间产物；根 .gitignore 的 build/ 已精确为 /build/，
 # 故 electron/build/ 下的这个子目录需在此显式忽略，否则 npm run dist 后会污染 git status）
 build/daa-backend/
+# 中文化后的 PyInstaller 工作目录（阶段 92 后 spec 名为 后端打包.spec）
+build/后端打包/
+dist-backend.*.bak/
 package-lock.json
